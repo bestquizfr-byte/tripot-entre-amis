@@ -2,7 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Tripot entre amis</title>
+<title>All Games</title>
+<meta name="description" content="Huit jeux de soirée gratuits, entre amis.">
+<meta property="og:title" content="All Games">
+<meta property="og:description" content="Huit jeux de soirée gratuits, entre amis.">
+<meta property="og:image" content="https://bestquizfr-byte.github.io/tripot-entre-amis/icone.png">
+<link rel="apple-touch-icon" href="icone.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#1d0910">
@@ -52,6 +57,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--laiton);margin:0}
 .pas output{width:32px;text-align:center;font-weight:600}
 
 /* Accueil */
+.marque{display:flex;align-items:center;gap:14px;margin:16px 0 -10px}
+.marque svg{width:64px;flex:none}
+.marque h1{font-size:44px;font-weight:600;letter-spacing:-.02em}
 .tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:24px}
 .tuile{display:flex;flex-direction:column;justify-content:flex-end;min-height:186px;padding:12px 14px 14px;border-radius:18px;background:var(--tuile);color:var(--ivoire);font-family:var(--police);text-align:left;line-height:1.2}
 .tuile svg{flex:1;width:100%;height:104px;margin-bottom:10px}
@@ -90,6 +98,16 @@ body[data-jeu=bac]{background:linear-gradient(#e6ecfa 1px,transparent 1px) 0 0/1
 .secret b{font-size:34px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
 .code{font-size:64px;font-weight:600;letter-spacing:.14em;margin-right:-.14em;line-height:1}
 #code{text-transform:uppercase}
+
+/* Loup-Garou : une carte claire est dans la partie, une carte sombre n'y est pas */
+.jeu-cartes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role{--trou:var(--n1);display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border-radius:14px;background:var(--n1);color:var(--doux);font-size:16px;line-height:1.25;text-align:center}
+.role[aria-pressed=true]{--trou:var(--ivoire);background:var(--ivoire);color:var(--fond)}
+.role svg{width:52px;height:52px}
+.role b{font-size:21px;font-weight:600;line-height:1.1}
+.secret{--trou:var(--ivoire)}
+.secret svg{width:84px;height:84px;margin:auto}
+h2{font-size:24px;font-weight:500;margin:8px 0 -8px}
 
 /* Table de poker */
 .poker{gap:12px!important}
@@ -183,9 +201,45 @@ function memeMot(a, b) {
 
 const loupsConseilles = n => Math.max(1, Math.floor(n / 4));
 
+const estLoup = role => ['loup', 'grand', 'blanc'].includes(role);
+
+// Un loup spécial prend la place d'un loup ordinaire ; les Deux Sœurs occupent deux places.
+function cartesLoup(n, nbLoups, speciaux) {
+  const loups = speciaux.filter(estLoup), autres = speciaux.filter(r => !estLoup(r)).flatMap(r => r === 'soeurs' ? [r, r] : [r]);
+  while (loups.length < nbLoups) loups.push('loup');
+  const cartes = [...loups, ...autres];
+  while (cartes.length < n) cartes.push('villageois');
+  return cartes; // plus longue que n s'il y a trop de cartes
+}
 function distribuerLoup(noms, nbLoups, speciaux) {
-  const roles = melanger(noms.map((_, i) => i < nbLoups ? 'loup' : speciaux[i - nbLoups] || 'villageois'));
+  const roles = melanger(cartesLoup(noms.length, nbLoups, speciaux));
   return noms.map((nom, i) => ({ nom, role: roles[i], vivant: true }));
+}
+
+// Premier joueur en vie en partant de i, dans l'ordre de la table (pas : 1 ou -1).
+function voisin(joueurs, i, pas) {
+  const n = joueurs.length;
+  let k = i;
+  do k = (k + pas + n) % n; while (!joueurs[k].vivant && k !== i);
+  return joueurs[k];
+}
+const oursGrogne = joueurs => {
+  const i = joueurs.findIndex(j => j.role === 'ours' && j.vivant);
+  return i < 0 ? null : [1, -1].some(pas => estLoup(voisin(joueurs, i, pas).role));
+};
+
+// Qui meurt au matin : attaques des loups, poison, et loup blessé la veille par l'épée du Chevalier.
+function finDeNuit({ joueurs, attaques, sauve, empoisonne, ancienTouche, rouille }) {
+  const touches = attaques.filter(i => i !== sauve);
+  const tues = touches.filter(i => ancienTouche || joueurs[i].role !== 'ancien');
+  const morts = [...new Set([...tues, empoisonne, rouille])].filter(i => i !== null && joueurs[i].vivant);
+  const chevalier = tues.find(i => joueurs[i].role === 'chevalier'), n = joueurs.length;
+  const suivants = chevalier === undefined ? [] : joueurs.map((_, d) => (chevalier + d) % n);
+  return {
+    morts,
+    ancienTouche: ancienTouche || touches.some(i => joueurs[i].role === 'ancien'),
+    rouille: suivants.find(i => joueurs[i].vivant && !morts.includes(i) && estLoup(joueurs[i].role)) ?? null,
+  };
 }
 
 // L'amoureux encore en vie dont l'autre vient de mourir, ou null.
@@ -195,12 +249,15 @@ function mortDeChagrin(joueurs, morts, amants = []) {
 }
 
 // Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres.
-function gagnantLoup(joueurs, amants = []) {
-  const vivants = joueurs.filter(j => j.vivant), loups = vivants.filter(j => j.role === 'loup').length;
+function gagnantLoup(joueurs, amants = [], charmes = []) {
+  const vivants = joueurs.filter(j => j.vivant), loups = vivants.filter(j => estLoup(j.role)).length;
   if (!vivants.length) return 'personne';
+  if (vivants.some(j => j.role === 'flute') && joueurs.every((j, i) => !j.vivant || j.role === 'flute' || charmes.includes(i))) return 'flute';
   // Un loup et un villageois amoureux jouent contre tous : tant qu'ils vivent, personne d'autre ne gagne.
   const couple = amants.map(i => joueurs[i]).filter(j => j.vivant);
-  if (couple.length === 2 && couple.filter(j => j.role === 'loup').length === 1) return vivants.length === 2 ? 'amoureux' : null;
+  if (couple.length === 2 && (couple.filter(j => estLoup(j.role)).length === 1 || couple.some(j => j.role === 'blanc'))) return vivants.length === 2 ? 'amoureux' : null;
+  // Le Loup blanc veut finir seul : tant qu'il vit, la partie continue.
+  if (vivants.some(j => j.role === 'blanc')) return vivants.length === 1 ? 'blanc' : null;
   if (!loups) return 'village';
   return loups >= vivants.length - loups ? 'loups' : null;
 }
@@ -394,7 +451,7 @@ function vue(g, i, enLigne = () => true) {
 
 if (typeof module !== 'undefined') module.exports = {
   melanger, prenoms, maxIntrus, distribuer, ordreDeParole, gagnantUndercover, memeMot,
-  loupsConseilles, distribuerLoup, mortDeChagrin, gagnantLoup, distribuerEspion,
+  loupsConseilles, estLoup, cartesLoup, distribuerLoup, oursGrogne, finDeNuit, mortDeChagrin, gagnantLoup, distribuerEspion,
   force, nomMain, nouvelleTable, nouvelleMain, coups, jouer, vue, pot,
 };
 </script>
@@ -799,7 +856,7 @@ const oublier = () => { pile = []; dernier = null; };
 
 // Appelé à chaque affichage : retient l'état précédent quand la partie a vraiment avancé.
 function noter(g) {
-  const cle = JSON.stringify({ ...g, sel: 0, vu: 0, fin: 0 });
+  const cle = JSON.stringify({ ...g, sel: 0, multi: 0, vu: 0, fin: 0 });
   // On ne remonte jamais vers une carte secrète, un choix de la nuit ou une partie finie.
   const secret = p => ['passe', 'dort', 'amour', 'compte'].includes(p);
   if (g.phase === 'fin' || secret(g.phase) && g.phase !== 'passe' || secret(dernier?.phase) && dernier.phase !== g.phase) oublier();
@@ -811,6 +868,7 @@ actions.annuler = () => {
   if (!p) return;
   const g = JSON.parse(p.etat);
   g.sel = null; g.vu = false;
+  if (g.multi) g.multi = [];
   // Le chrono reprend là où il en était, avec au moins 10 secondes.
   if (g.fin) g.fin = Date.now() + Math.max(10000, g.fin - p.a);
   dernier = null;
@@ -876,6 +934,11 @@ actions.retirer = i => { noms.splice(i, 1); rafraichir(); };
 
 /* ---------- Accueil ---------- */
 
+// Le logo : huit cartes en éventail, une par jeu.
+const COULEURS = ['#ff6257', '#ff8126', '#ffd23f', '#35bd9f', '#3f8cff', '#8f7bff', '#d94f9b', '#fbfcff'];
+const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true">${COULEURS.map((c, i) => `<path d="M50 50V12q0-7 7-7h8q7 0 7 7v16z" transform="rotate(${i * 45} 50 50)" fill="${c}"/>`).join('')}</svg>`;
+document.head.insertAdjacentHTML('beforeend', `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(LOGO)}">`);
+
 const DESSINS = {
   undercover: '<path d="M24 104c0-24 14-34 36-34s36 10 36 34z" fill="#101a22"/><ellipse cx="60" cy="50" rx="18" ry="22" fill="#f0f4f3"/><path d="M40 47q20-9 40 0v7q-10 8-20 1-10 7-20-1z" fill="#101a22"/><circle cx="52" cy="50" r="3" fill="#f0f4f3"/><circle cx="68" cy="50" r="3" fill="#f0f4f3"/><path d="M43 32l4-24q13 6 26 0l4 24z" fill="#101a22"/><path d="M43 27h34l1 6H42z" fill="#ff6257"/><ellipse cx="60" cy="34" rx="34" ry="5" fill="#101a22"/>',
   poker: '<g transform="rotate(-14 60 90)"><rect x="28" y="16" width="48" height="68" rx="6" fill="#d9c9b0"/><path d="M52 64c-19-13-16-26-7-26 4 0 6 3 7 6 1-3 3-6 7-6 9 0 12 13-7 26z" fill="#a5162c"/></g><g transform="rotate(12 60 90)"><rect x="46" y="14" width="48" height="68" rx="6" fill="#f6eedd"/><path d="M70 32c19 14 17 26 8 26-3 0-5-2-6-4l3 10H65l3-10c-1 2-3 4-6 4-9 0-11-12 8-26z" fill="#1d0910"/></g><ellipse cx="60" cy="96" rx="22" ry="7" fill="#1d0910"/><ellipse cx="60" cy="90" rx="22" ry="7" fill="#dcb466"/><ellipse cx="60" cy="90" rx="12" ry="3.5" fill="#1d0910"/>',
@@ -896,7 +959,7 @@ const JEUX = [
 function accueil() {
   theme('');
   try { speechSynthesis.cancel(); } catch {}
-  afficher(`<h1 style="margin-top:20px">À quoi on joue ce soir ?</h1>
+  afficher(`<div class="marque">${LOGO}<h1>All Games</h1></div><p class="doux">À quoi on joue ce soir ?</p>
     <div class="tuiles">${JEUX.map(([j, nom, qui]) => `<button class="tuile" data-jeu="${j}" data-a="${j}"><svg viewBox="0 0 120 104" aria-hidden="true">${DESSINS[j]}</svg><b>${nom}</b><span>${qui}</span></button>`).join('')}</div>`);
 }
 actions.accueil = accueil;
@@ -1049,7 +1112,7 @@ function ecranFin() {
 actions.zero = () => { U.scores = {}; U.jeu.joueurs.forEach(j => { U.scores[j.nom] = 0; j.gain = 0; }); ecranJeu(); };
 </script>
 <script>
-// Loup-Garou, Espion, Mot interdit, Devine-tête, La Bombe et Petit Bac.
+// Outils des jeux à un téléphone, puis Espion, Mot interdit, Devine-tête, La Bombe et Petit Bac.
 
 const E = Object.assign({
   loup: { loups: 0, speciaux: ['voyante', 'sorciere', 'chasseur', 'cupidon', 'capitaine'], g: null },
@@ -1102,144 +1165,6 @@ function passer(g, carte) {
 }
 actions.voirCarte = () => aller({ vu: true });
 actions.cacherCarte = () => { const g = partie(); aller({ vu: false, i: g.i + 1, phase: g.i + 1 === g.joueurs.length ? 'pret' : g.phase }); };
-
-/* ---------- Loup-Garou : le téléphone est posé au centre et fait le narrateur ---------- */
-
-const LOUP = {
-  loup: ['Loup-Garou', 'Chaque nuit, dévore un villageois avec ta meute.'],
-  voyante: ['Voyante', "Chaque nuit, découvre le rôle d'un joueur."],
-  sorciere: ['Sorcière', 'Une potion pour sauver, une pour tuer. Une seule fois chacune.'],
-  chasseur: ['Chasseur', 'Si tu meurs, tu emportes un joueur avec toi.'],
-  cupidon: ['Cupidon', 'Au début, unis deux joueurs. Si l\'un meurt, l\'autre meurt aussi.'],
-  villageois: ['Villageois', 'Démasque les loups et fais voter le village.'],
-};
-const APPEL = { cupidon: 'Cupidon', voyante: 'Voyante', loup: 'Loups-garous', sorciere: 'Sorcière' };
-const ORDRE_NUIT = ['voyante', 'loup', 'sorciere'];
-
-declarer('loup', e => {
-  const liste = listeNoms(6, 18), n = Math.min(noms.length, 18), max = Math.floor((n - 1) / 2);
-  // Le nombre conseillé suit le nombre de joueurs jusqu'à ce qu'on le règle à la main.
-  if (e.pour !== n) { e.pour = n; e.loups = loupsConseilles(n); }
-  afficher(`${retour}<h1>Loup-Garou</h1>
-    <p class="doux">Posez le téléphone au centre, son allumé : il appelle chaque rôle pendant la nuit. Les loups gagnent dès qu'ils sont aussi nombreux que les autres.</p>
-    ${liste}${regleur('Loups', 'loups', 1, max)}
-    <div class="puces">${['voyante', 'sorciere', 'chasseur', 'cupidon', 'capitaine'].map(r => `<button class="puce" id="p-${r}" data-a="roleLoup" data-v="${r}" aria-pressed="${e.speciaux.includes(r)}">${LOUP[r]?.[0] || 'Capitaine'}</button>`).join('')}</div>
-    ${e.speciaux.includes('capitaine') ? '<p class="doux">Le capitaine est élu par le village le premier matin.</p>' : ''}
-    ${bas(principal('Distribuer les rôles', 'lancerLoup'))}`);
-}, g => ({ passe: loupPasse, pret: loupSoir, dort: loupDort, amour: loupAmour, capitaine: loupCapitaine, appel: loupAppel, annonce: loupAnnonce, chasse: loupChasse, debat: loupDebat, fin: loupFin })[g.phase](g));
-
-actions.roleLoup = r => { const s = E.loup.speciaux; E.loup.speciaux = s.includes(r) ? s.filter(x => x !== r) : [...s, r]; rafraichir(); };
-actions.lancerLoup = () => {
-  E.loup.g = { joueurs: distribuerLoup(participants(18), E.loup.loups, E.loup.speciaux.filter(r => LOUP[r])), amants: [], capitaine: null, phase: 'passe', i: 0, vu: false, nuit: 0, soin: true, poison: true, sel: null, tir: false };
-  ECRANS.loup();
-};
-const vivantAvec = (g, role) => g.joueurs.some(j => j.vivant && j.role === role);
-const loupPasse = g => passer(g, j => `<b>${LOUP[j.role][0]}</b><span>${LOUP[j.role][1]}</span>`);
-
-// Avant la nuit 1, Cupidon joue seul, puis chacun regarde en secret s'il est amoureux.
-const cupidonAttend = g => !g.nuit && g.amants?.length < 2 && vivantAvec(g, 'cupidon');
-const loupAmour = g => passer(g, () => g.amants.includes(g.i)
-  ? `<b>Amoureux</b><span>Ton amour : ${esc(g.joueurs[g.amants.find(i => i !== g.i)].nom)}. Si l'un meurt, l'autre meurt aussi. Un loup et un villageois amoureux doivent finir seuls en vie.</span>`
-  : "<b>Pas amoureux</b><span>Garde-le pour toi.</span>");
-
-function loupSoir(g) {
-  afficher(`${enCours()}<div class="plein centre"><h1>${cupidonAttend(g) ? 'Cupidon ouvre le jeu' : `Nuit ${g.nuit + 1}`}</h1><p class="doux">Posez le téléphone au centre. Tout le monde ferme les yeux et n'ouvre que quand son rôle est appelé.</p></div>
-    ${bas(principal('Commencer la nuit', 'nuit'))}`);
-}
-actions.nuit = () => {
-  const g = partie();
-  dire('La nuit tombe. Tout le monde ferme les yeux.');
-  if (cupidonAttend(g)) return aller({ phase: 'dort', reste: ['cupidon'], sel: null });
-  aller({ phase: 'dort', nuit: g.nuit + 1, reste: ORDRE_NUIT.filter(r => vivantAvec(g, r)), victime: null, sauve: false, empoisonne: null, sel: null });
-};
-// Silence entre deux rôles, le temps que chacun referme les yeux.
-function loupDort() {
-  afficher(`${enCours()}<div class="plein centre" id="dort"><h1>Tout le monde dort</h1><p class="doux">Gardez les yeux fermés.</p></div>`);
-  clearTimeout(dodo);
-  dodo = setTimeout(() => {
-    if (!$('dort')) return;
-    const g = E.loup.g;
-    if (!g.reste.length && !g.nuit) {
-      dire('Tout le monde se réveille. Passez-vous le téléphone pour savoir si vous êtes amoureux.');
-      return aller({ phase: 'amour', i: 0, vu: false });
-    }
-    if (!g.reste.length) return loupMatin(g);
-    dire(`${APPEL[g.reste[0]]}, ${g.reste[0] === 'loup' ? 'réveillez-vous' : 'réveille-toi'}.`);
-    aller({ phase: 'appel', sel: null, vu: false });
-  }, 5500);
-}
-function loupAppel(g) {
-  const role = g.reste[0], sel = g.sel === null ? null : g.joueurs[g.sel];
-  if (role === 'cupidon') return afficher(`${enCours()}<h1>Cupidon, qui sont les amoureux ?</h1><p class="doux">Touche deux joueurs. Tu peux te choisir.</p>${choix(g.joueurs, () => true, g.amants, 'amant')}
-    ${bas(principal('Unir et refermer les yeux', 'finAppel', g.amants.length === 2 ? '' : 'disabled'))}`);
-  if (role === 'voyante') return afficher(g.vu
-    ? `${enCours()}<div class="plein centre"><h1>${esc(sel.nom)}</h1><div class="secret"><b>${LOUP[sel.role][0]}</b></div></div>${bas(principal('Refermer les yeux', 'finAppel'))}`
-    : `${enCours()}<h1>Voyante, qui veux-tu démasquer ?</h1>${choix(g.joueurs, j => j.vivant && j.role !== 'voyante', g.sel)}${bas(principal('Voir son rôle', 'voirCarte', sel ? '' : 'disabled'))}`);
-  if (role === 'loup') return afficher(`${enCours()}<h1>Loups, qui dévorez-vous ?</h1>${choix(g.joueurs, j => j.vivant && j.role !== 'loup', g.sel)}
-    ${bas(principal(sel ? `Dévorer ${esc(sel.nom)}` : 'Dévorer', 'finAppel', sel ? '' : 'disabled'))}`);
-  afficher(`${enCours()}<h1>Sorcière, ${esc(g.joueurs[g.victime].nom)} va mourir</h1>
-    ${g.soin ? `<button class="puce" id="soin" data-a="soigner" aria-pressed="${g.sauve}">${g.sauve ? 'Potion de vie utilisée' : 'Utiliser la potion de vie'}</button>` : '<p class="doux">Tu as déjà utilisé ta potion de vie.</p>'}
-    ${g.poison ? `<p>Potion de mort : touche un joueur, ou personne.</p>${choix(g.joueurs, (j, i) => j.vivant && j.role !== 'sorciere' && i !== g.victime, g.sel)}` : '<p class="doux">Tu as déjà utilisé ta potion de mort.</p>'}
-    ${bas(principal(sel ? `Empoisonner ${esc(sel.nom)} et refermer les yeux` : 'Refermer les yeux', 'finAppel'))}`);
-}
-actions.amant = v => { const a = partie().amants; aller({ amants: a.includes(+v) ? a.filter(i => i !== +v) : [...a, +v].slice(-2) }); };
-actions.soigner = () => aller({ sauve: !partie().sauve });
-actions.finAppel = () => {
-  const g = partie(), role = g.reste.shift();
-  if (role === 'loup') g.victime = g.sel;
-  if (role === 'sorciere') {
-    if (g.sauve) g.soin = false;
-    if (g.sel !== null) { g.empoisonne = g.sel; g.poison = false; }
-  }
-  dire(`${APPEL[role]}, ${role === 'loup' ? 'rendormez-vous' : 'rendors-toi'}.`);
-  aller({ phase: 'dort', sel: null, vu: false });
-};
-function loupMatin(g) {
-  dire('Le jour se lève. Tout le monde se réveille.');
-  mourir(g, [...new Set([g.sauve ? null : g.victime, g.empoisonne])].filter(i => i !== null), 'Le jour se lève', 'debat');
-}
-function mourir(g, morts, titre, ensuite) {
-  const chagrin = mortDeChagrin(g.joueurs, morts, g.amants);
-  if (chagrin !== null) morts = [...morts, chagrin];
-  morts.forEach(i => g.joueurs[i].vivant = false);
-  aller({ phase: 'annonce', morts, chagrin, titre, ensuite, sel: null });
-}
-function loupAnnonce(g) {
-  afficher(`${enCours()}<div class="plein centre"><h1>${g.titre}</h1>
-    ${g.morts.length ? g.morts.map(i => `<div class="fiche"><p>${esc(g.joueurs[i].nom)} est mort·e${i === g.chagrin ? ' de chagrin' : ''}</p><p class="gros">${LOUP[g.joueurs[i].role][0]}</p></div>`).join('') : "<p>Personne n'est mort.</p>"}</div>
-    ${bas(principal('Continuer', 'apresMorts'))}`);
-}
-actions.apresMorts = () => {
-  const g = partie();
-  if (!g.tir && g.joueurs.some(j => j.vivant) && g.joueurs.some(j => j.role === 'chasseur' && !j.vivant)) return aller({ phase: 'chasse', tir: true });
-  const gagnant = gagnantLoup(g.joueurs, g.amants);
-  const sansCapitaine = E.loup.speciaux.includes('capitaine') && !g.joueurs[g.capitaine]?.vivant;
-  aller(gagnant ? { phase: 'fin', gagnant } : { phase: sansCapitaine ? 'capitaine' : g.ensuite, sel: null });
-};
-// Même écran pour l'élection du premier matin et pour la succession.
-function loupCapitaine(g) {
-  const sel = g.joueurs[g.sel], ancien = g.joueurs[g.capitaine];
-  afficher(`${enCours()}<h1>${ancien ? `${esc(ancien.nom)}, nomme le prochain capitaine` : 'Élisez un capitaine'}</h1><p class="doux">Sa voix compte double. En cas d'égalité, c'est lui qui tranche.</p>
-    ${choix(g.joueurs, j => j.vivant, g.sel)}${bas(principal(sel ? `${esc(sel.nom)} devient capitaine` : 'Choisir', 'elire', sel ? '' : 'disabled'))}`);
-}
-actions.elire = () => { const g = partie(); aller({ capitaine: g.sel, phase: g.ensuite, sel: null }); };
-function loupChasse(g) {
-  const sel = g.joueurs[g.sel];
-  afficher(`${enCours()}<h1>Chasseur, qui emportes-tu ?</h1>${choix(g.joueurs, j => j.vivant, g.sel)}${bas(principal(sel ? `Tirer sur ${esc(sel.nom)}` : 'Tirer', 'tirer', sel ? '' : 'disabled'))}`);
-}
-actions.tirer = () => { const g = partie(); mourir(g, [g.sel], 'Le chasseur a tiré', g.ensuite); };
-function loupDebat(g) {
-  const sel = g.joueurs[g.sel];
-  afficher(`${enCours()}<h1>Débattez, puis votez</h1><p class="doux">${g.joueurs.filter(j => j.vivant).length} joueurs en vie. Touchez celui que le village élimine.${g.joueurs[g.capitaine]?.vivant ? ` Capitaine : ${esc(g.joueurs[g.capitaine].nom)}, sa voix compte double.` : ''}</p>
-    ${choix(g.joueurs, j => j.vivant, g.sel)}
-    ${bas(principal(sel ? `Éliminer ${esc(sel.nom)}` : "N'éliminer personne", 'voteLoup'))}`);
-}
-actions.voteLoup = () => { const g = partie(); mourir(g, g.sel === null ? [] : [g.sel], 'Le village a tranché', 'pret'); };
-function loupFin(g) {
-  afficher(`${retour}<h1>${{ loups: 'Les loups gagnent', village: 'Le village gagne', amoureux: 'Les amoureux gagnent', personne: 'Tout le monde est mort' }[g.gagnant]}</h1>
-    <ul class="liste">${g.joueurs.map((j, i) => `<li class="rang"><span class="${j.vivant ? '' : 'mort'}">${esc(j.nom)}</span><span class="doux">${LOUP[j.role][0]}${g.amants?.includes(i) ? ', amoureux' : ''}</span></li>`).join('')}</ul>
-    ${bas(`<button data-a="reglagesJeu">Changer les réglages</button>${principal('Rejouer', 'lancerLoup')}`)}`);
-}
 
 /* ---------- Espion ---------- */
 
@@ -1437,6 +1362,253 @@ actions.lettreBac = () => {
 actions.stopBac = () => { bip(330, .8); const g = partie(); g.joueurs.forEach(j => j.pts = 0); aller({ phase: 'points' }); };
 actions.pointsBac = v => { const [i, d] = v.split('|').map(Number), j = partie().joueurs[i]; j.pts = Math.max(0, j.pts + d); ECRANS.bac(); };
 actions.validerBac = () => { partie().joueurs.forEach(j => j.total += j.pts); aller({ phase: 'classement' }); };
+</script>
+<script>
+// Loup-Garou : le téléphone est posé au centre et fait le narrateur.
+
+const forme = d => `<svg viewBox="0 0 48 48" fill="currentColor" stroke-linecap="round" aria-hidden="true">${d.replace(/@/g, 'var(--trou)')}</svg>`;
+const TETE = 'M10 44c0-10 2-16 5-20L13 6l9 8h4l9-8-2 18c3 4 5 10 5 20z';
+// rôle : [nom, pouvoir, dessin]
+const LOUP = {
+  loup: ['Loup-Garou', 'Chaque nuit, dévore un joueur avec ta meute.', `<path d="${TETE}"/><path d="M16 26l6 2-5 2zM32 26l-6 2 5 2z" fill="@"/>`],
+  grand: ['Grand méchant loup', "Dévore un joueur de plus chaque nuit, tant qu'aucun loup n'est mort.", `<path d="${TETE}"/><path d="M16 23l6 2-5 2zM32 23l-6 2 5 2zM14 32h20l-3 8-2-5-2 5-3-5-3 5-2-5-2 5z" fill="@"/>`],
+  blanc: ['Loup blanc', 'Vit avec les loups, mais peut en tuer un une nuit sur deux. Gagne seul en vie.', `<path d="${TETE}" fill="@" stroke="currentColor" stroke-width="3"/><path d="M16 26l6 2-5 2zM32 26l-6 2 5 2z"/>`],
+  voyante: ['Voyante', "Chaque nuit, découvre le rôle d'un joueur.", '<path d="M3 24q21-27 42 0-21 27-42 0z"/><circle cx="24" cy="24" r="9" fill="@"/><circle cx="24" cy="24" r="4.5"/>'],
+  sorciere: ['Sorcière', 'Une potion pour sauver, une pour tuer. Une seule fois chacune.', '<path d="M19 4h10v12l11 20q3 8-5 8H13q-8 0-5-8l11-20z"/><path d="M15 29h18" stroke="@" stroke-width="3"/><circle cx="20" cy="37" r="2" fill="@"/><circle cx="28" cy="35" r="2.6" fill="@"/>'],
+  chasseur: ['Chasseur', 'Si tu meurs, tu emportes un joueur avec toi.', '<g fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="14"/><path d="M24 3v13M24 32v13M3 24h13M32 24h13"/></g>'],
+  cupidon: ['Cupidon', "Au début, unis deux joueurs. Si l'un meurt, l'autre meurt aussi.", '<path d="M24 43C2 28 4 10 15 10c5 0 8 4 9 7 1-3 4-7 9-7 11 0 13 18-9 33z"/><path d="M7 38L40 9" stroke="@" stroke-width="3"/><path d="M35 4h10v10z"/>'],
+  fille: ['Petite fille', 'Tu peux entrouvrir les yeux quand les loups choisissent. Ne te fais pas voir.', '<path d="M14 20q-9 6-7 18M34 20q9 6 7 18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="19" r="13"/><path d="M12 45q2-11 12-11t12 11z"/><circle cx="19" cy="20" r="2" fill="@"/><circle cx="29" cy="20" r="2" fill="@"/>'],
+  salvateur: ['Salvateur', 'Chaque nuit, protège un joueur des loups. Jamais le même deux fois de suite.', '<path d="M24 3l17 6v13c0 12-8 19-17 23C15 41 7 34 7 22V9z"/><path d="M24 14v18M15 22h18" stroke="@" stroke-width="4"/>'],
+  ancien: ['Ancien', 'Tu survis à la première attaque des loups.', '<path d="M11 20Q11 4 24 4t13 16q3 24-13 26Q8 44 11 20z"/><path d="M15 19q9-6 18 0v5q-9 6-18 0z" fill="@"/><circle cx="20" cy="21" r="2"/><circle cx="28" cy="21" r="2"/>'],
+  detective: ['Détective', "Chaque nuit, choisis deux joueurs et apprends s'ils sont du même camp.", '<circle cx="20" cy="20" r="13" fill="@" stroke="currentColor" stroke-width="5"/><path d="M31 31l11 11" stroke="currentColor" stroke-width="7"/>'],
+  renard: ['Renard', "Chaque nuit, flaire trois joueurs. S'il n'y a aucun loup, tu perds ton flair.", '<path d="M4 6l13 8h14l13-8-3 22-17 16L7 28z"/><path d="M11 27l13 14 13-14-9 1-4 6-4-6z" fill="@"/><circle cx="17" cy="22" r="2" fill="@"/><circle cx="31" cy="22" r="2" fill="@"/>'],
+  ours: ["Montreur d'ours", "Chaque matin, l'ours grogne si l'un de tes voisins est un loup.", '<circle cx="11" cy="12" r="7"/><circle cx="37" cy="12" r="7"/><circle cx="24" cy="26" r="18"/><ellipse cx="24" cy="33" rx="8" ry="6" fill="@"/><ellipse cx="24" cy="31" rx="3" ry="2"/><circle cx="17" cy="22" r="2" fill="@"/><circle cx="31" cy="22" r="2" fill="@"/>'],
+  corbeau: ['Corbeau', 'Chaque nuit, tu peux désigner un joueur : il aura deux voix contre lui.', '<path d="M3 17l13-4q3-8 11-7 9 1 10 12l9 21-15-5-3 5-4-5Q12 33 14 20z"/><circle cx="23" cy="13" r="2" fill="@"/><path d="M24 37v8M31 37v8" stroke="currentColor" stroke-width="2.5"/>'],
+  chevalier: ['Chevalier', "Si les loups te dévorent, ton épée rouillée tue le loup le plus proche la nuit d'après.", '<path d="M24 1l4 7v21h-8V8z"/><rect x="11" y="29" width="26" height="5" rx="2.5"/><path d="M22 34h4v8h-4z"/><circle cx="24" cy="44" r="3.5"/>'],
+  enfant: ['Enfant sauvage', "La première nuit, choisis un modèle. S'il meurt, tu deviens loup.", '<path d="M8 26L3 15l9 1 1-11 9 6 6-9 4 10 10-4-3 11 6 5-8 5z"/><circle cx="24" cy="30" r="14"/><circle cx="19" cy="29" r="2" fill="@"/><circle cx="29" cy="29" r="2" fill="@"/><path d="M19 36q5 4 10 0" fill="none" stroke="@" stroke-width="2"/>'],
+  soeurs: ['Deux sœurs', 'Deux cartes. Chacune connaît le nom de sa sœur.', '<circle cx="15" cy="16" r="9"/><circle cx="33" cy="16" r="9"/><path d="M1 45q1-18 14-18 7 0 9 5 2-5 9-5 13 0 14 18z"/><path d="M24 31v13" stroke="@" stroke-width="2.5"/>'],
+  idiot: ['Idiot du village', "Si le village t'élimine, tu restes en vie mais tu ne votes plus.", '<path d="M8 35Q0 16 9 11q9 2 11 13l4-18 4 18q2-11 11-13 9 5 1 24z"/><circle cx="8" cy="10" r="4"/><circle cx="24" cy="5" r="4"/><circle cx="40" cy="10" r="4"/><rect x="8" y="39" width="32" height="6" rx="3"/>'],
+  bouc: ['Bouc émissaire', "Si le vote finit à égalité, c'est toi qui meurs.", '<path d="M15 17Q3 15 5 2q7 9 14 9h10q7 0 14-9 2 13-10 15l-2 16-7 13-7-13z"/><circle cx="20" cy="21" r="2" fill="@"/><circle cx="28" cy="21" r="2" fill="@"/>'],
+  ange: ['Ange', "Fais-toi éliminer au tout premier vote et tu gagnes seul. Après, tu joues avec le village.", '<ellipse cx="24" cy="6" rx="9" ry="3.5" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="18" r="6"/><path d="M15 45q0-19 9-19t9 19z"/><path d="M15 27Q1 13 2 35q9 4 13-1zM33 27q14-14 13 8-9 4-13-1z"/>'],
+  flute: ['Joueur de flûte', 'Chaque nuit, charme deux joueurs. Tu gagnes si tous les vivants sont charmés.', '<path d="M7 41L33 15" stroke="currentColor" stroke-width="8"/><g fill="@"><circle cx="14" cy="34" r="1.8"/><circle cx="20" cy="28" r="1.8"/><circle cx="26" cy="22" r="1.8"/></g><circle cx="38" cy="25" r="4"/><path d="M41 25V8l-9-4" fill="none" stroke="currentColor" stroke-width="3"/>'],
+  capitaine: ['Capitaine', 'Élu le premier matin. Sa voix compte double.', '<path d="M24 2l6.500 14 15 2-11 10.500 2.700 15L24 36l-13.200 7.500 2.700-15L2.500 18l15-2z"/>'],
+  villageois: ['Villageois', 'Démasque les loups et fais voter le village.', '<path d="M24 4L2 24h6v20h32V24h6z"/><path d="M20 30h8v14h-8z" fill="@"/>'],
+};
+const COLLECTION = [
+  ['Loups', ['grand', 'blanc']],
+  ['Village', ['voyante', 'sorciere', 'chasseur', 'cupidon', 'capitaine', 'fille', 'salvateur', 'ancien', 'detective', 'renard', 'ours', 'corbeau', 'chevalier', 'enfant', 'soeurs', 'idiot', 'bouc']],
+  ['Solitaires', ['ange', 'flute']],
+];
+const nomRole = r => LOUP[r][0];
+const portrait = r => forme(LOUP[r][2]);
+
+// Une partie commencée avec l'ancienne version ne connaît pas les nouvelles cartes.
+if (E.loup.g && !E.loup.g.attaques) E.loup.g = null;
+
+declarer('loup', e => {
+  const liste = listeNoms(6, 18), n = Math.min(noms.length, 18), max = Math.floor((n - 1) / 2);
+  // Le nombre conseillé suit le nombre de joueurs jusqu'à ce qu'on le règle à la main.
+  if (e.pour !== n) { e.pour = n; e.loups = loupsConseilles(n); }
+  const min = Math.max(1, e.speciaux.filter(estLoup).length);
+  e.loups = Math.max(e.loups, min);
+  const cartes = cartesLoup(n, e.loups, sansCapitaine(e.speciaux)), trop = cartes.length - n;
+  const villageois = cartes.filter(r => r === 'villageois').length, pouvoirs = n - e.loups - villageois;
+  const s = x => x > 1 ? 's' : '';
+  afficher(`${retour}<h1>Loup-Garou</h1>
+    <p class="doux">Posez le téléphone au centre, son allumé : il appelle chaque rôle pendant la nuit. Les loups gagnent dès qu'ils sont aussi nombreux que les autres.</p>
+    ${liste}${regleur('Loups', 'loups', min, max)}
+    <p>Touchez les cartes à mettre dans la partie.</p>
+    ${COLLECTION.map(([titre, roles]) => `<h2>${titre}</h2><div class="jeu-cartes">${roles.map(r => `<button class="role" id="p-${r}" data-a="roleLoup" data-v="${r}" aria-pressed="${e.speciaux.includes(r)}">${portrait(r)}<b>${nomRole(r)}</b><span>${LOUP[r][1]}</span></button>`).join('')}</div>`).join('')}
+    ${e.speciaux.some(r => ['ours', 'chevalier'].includes(r)) ? "<p class=\"doux\">Entrez les prénoms dans l'ordre de la table : le Montreur d'ours et le Chevalier dépendent de leurs voisins.</p>" : ''}
+    ${bas(`<p class="centre" role="status">${trop > 0 ? `${trop} carte${s(trop)} de trop pour ${n} joueurs` : `${n} joueurs : ${e.loups} loup${s(e.loups)}, ${pouvoirs} carte${s(pouvoirs)} spéciale${s(pouvoirs)}, ${villageois} villageois`}</p>
+      ${principal('Distribuer les rôles', 'lancerLoup', trop > 0 ? 'disabled' : '')}`)}`);
+}, g => ({ passe: loupPasse, pret: loupSoir, dort: loupDort, amour: loupAmour, capitaine: loupCapitaine, appel: loupAppel, annonce: loupAnnonce, chasse: loupChasse, debat: loupDebat, fin: loupFin })[g.phase](g));
+
+// Le capitaine est élu, pas distribué.
+const sansCapitaine = roles => roles.filter(r => r !== 'capitaine');
+actions.roleLoup = r => { const s = E.loup.speciaux; E.loup.speciaux = s.includes(r) ? s.filter(x => x !== r) : [...s, r]; rafraichir(); };
+actions.lancerLoup = () => {
+  const e = E.loup;
+  e.g = {
+    joueurs: distribuerLoup(participants(18), e.loups, sansCapitaine(e.speciaux)), phase: 'passe', i: 0, vu: false, sel: null, multi: [],
+    nuit: 0, reste: [], attaques: [], sauve: null, empoisonne: null, protege: null, corbeau: null, rouille: null, modele: null,
+    amants: [], charmes: [], capitaine: null, soin: true, poison: true, flair: true, ancienTouche: false, idiotVu: false, tir: false, infos: [],
+  };
+  ECRANS.loup();
+};
+const vivantAvec = (g, role) => g.joueurs.some(j => j.vivant && j.role === role);
+const loupPasse = g => passer(g, j => {
+  const soeur = j.role === 'soeurs' && g.joueurs.find(x => x !== j && x.role === 'soeurs');
+  return `${portrait(j.role)}<b>${nomRole(j.role)}</b><span>${soeur ? `Ta sœur : ${esc(soeur.nom)}.` : LOUP[j.role][1]}</span>`;
+});
+
+/* ---------- La nuit ---------- */
+
+const attaquer = (g, i) => { if (i !== undefined && i !== g.protege) g.attaques.push(i); };
+/* Pour chaque rôle appelé : qui il peut toucher (par défaut, tout autre joueur en vie), combien (max, min),
+   ce qu'il apprend (resultat) et ce que ça change (fin). */
+const NUIT = {
+  cupidon: { titre: 'Cupidon, qui sont les amoureux ?', aide: 'Touche deux joueurs. Tu peux te choisir.', qui: () => true, max: 2, bouton: 'Unir', fin: (g, m) => { g.amants = m; } },
+  enfant: { titre: 'Enfant sauvage, qui est ton modèle ?', aide: "S'il meurt, tu te réveilleras avec les loups.", bouton: 'Choisir', quand: g => g.nuit === 1, fin: (g, [i]) => { g.modele = i; } },
+  voyante: { titre: 'Voyante, qui veux-tu démasquer ?', bouton: 'Voir le rôle de', resultat: (g, [i]) => `${portrait(g.joueurs[i].role)}<b>${nomRole(g.joueurs[i].role)}</b>` },
+  detective: { titre: 'Détective, qui compares-tu ?', aide: 'Touche deux joueurs.', qui: () => true, max: 2, bouton: 'Comparer', resultat: (g, [a, b]) => estLoup(g.joueurs[a].role) === estLoup(g.joueurs[b].role) ? '<b>Même camp</b><span>Deux loups, ou aucun loup.</span>' : '<b>Camps opposés</b><span>Un seul des deux est un loup.</span>' },
+  renard: {
+    titre: 'Renard, qui flaires-tu ?', aide: 'Touche trois joueurs.', max: 3, bouton: 'Flairer', quand: g => g.flair,
+    resultat: (g, m) => m.some(i => estLoup(g.joueurs[i].role)) ? '<b>Ça sent le loup</b><span>Il y en a au moins un parmi eux.</span>' : '<b>Aucun loup</b><span>Tu perds ton flair pour le reste de la partie.</span>',
+    fin: (g, m) => { g.flair = m.some(i => estLoup(g.joueurs[i].role)); },
+  },
+  salvateur: { titre: 'Salvateur, qui protèges-tu ?', aide: 'Tu peux te choisir.', qui: (g, j, i) => i !== g.protegeAvant, bouton: 'Protéger', fin: (g, [i]) => { g.protege = i; } },
+  loup: { titre: 'Loups, qui dévorez-vous ?', qui: (g, j) => !estLoup(j.role), bouton: 'Dévorer', fin: (g, [i]) => attaquer(g, i) },
+  grand: { titre: 'Grand méchant loup, un autre repas ?', qui: (g, j, i) => !estLoup(j.role) && !g.attaques.includes(i), min: 0, bouton: 'Dévorer', quand: g => g.joueurs.every(j => j.vivant || !estLoup(j.role)), fin: (g, [i]) => attaquer(g, i) },
+  blanc: { titre: 'Loup blanc, dévores-tu un loup ?', qui: (g, j) => estLoup(j.role) && j.role !== 'blanc', min: 0, bouton: 'Dévorer', quand: g => g.nuit % 2 === 0 && g.joueurs.some(j => j.vivant && estLoup(j.role) && j.role !== 'blanc'), fin: (g, [i]) => attaquer(g, i) },
+  sorciere: {},
+  corbeau: { titre: 'Corbeau, qui accuses-tu ?', aide: 'Il aura deux voix contre lui au prochain vote.', min: 0, bouton: 'Accuser', fin: (g, [i]) => { g.corbeau = i ?? null; } },
+  flute: { titre: 'Joueur de flûte, qui charmes-tu ?', aide: 'Touche deux joueurs.', qui: (g, j, i) => j.role !== 'flute' && !g.charmes.includes(i), max: 2, bouton: 'Charmer', fin: (g, m) => { g.charmes.push(...m); } },
+};
+const appele = (g, r) => r === 'loup'
+  ? g.joueurs.some(j => j.vivant && estLoup(j.role)) && g.joueurs.some(j => j.vivant && !estLoup(j.role))
+  : r !== 'cupidon' && vivantAvec(g, r) && (NUIT[r].quand?.(g) ?? true);
+
+// Avant la nuit 1, Cupidon joue seul, puis chacun regarde en secret s'il est amoureux.
+const cupidonAttend = g => !g.nuit && g.amants.length < 2 && vivantAvec(g, 'cupidon');
+const loupAmour = g => passer(g, () => g.amants.includes(g.i)
+  ? `<b>Amoureux</b><span>Ton amour : ${esc(g.joueurs[g.amants.find(i => i !== g.i)].nom)}. Si l'un meurt, l'autre meurt aussi. Un loup et un villageois amoureux doivent finir seuls en vie.</span>`
+  : '<b>Pas amoureux</b><span>Garde-le pour toi.</span>');
+
+function loupSoir(g) {
+  afficher(`${enCours()}<div class="plein centre"><h1>${cupidonAttend(g) ? 'Cupidon ouvre le jeu' : `Nuit ${g.nuit + 1}`}</h1><p class="doux">Posez le téléphone au centre. Tout le monde ferme les yeux et n'ouvre que quand son rôle est appelé.</p></div>
+    ${bas(principal('Commencer la nuit', 'nuit'))}`);
+}
+actions.nuit = () => {
+  const g = partie();
+  dire('La nuit tombe. Tout le monde ferme les yeux.');
+  if (cupidonAttend(g)) return aller({ phase: 'dort', reste: ['cupidon'] });
+  g.nuit++;
+  aller({ phase: 'dort', reste: Object.keys(NUIT).filter(r => appele(g, r)), attaques: [], sauve: null, empoisonne: null, protegeAvant: g.protege, protege: null, corbeau: null });
+};
+const interpeller = (role, seul, meute) => dire(`${role === 'loup' ? 'Loups-garous' : nomRole(role)}, ${role === 'loup' ? meute : seul}.`);
+// Silence entre deux rôles, le temps que chacun referme les yeux.
+function loupDort() {
+  afficher(`${enCours()}<div class="plein centre" id="dort"><h1>Tout le monde dort</h1><p class="doux">Gardez les yeux fermés.</p></div>`);
+  clearTimeout(dodo);
+  dodo = setTimeout(() => {
+    if (!$('dort')) return;
+    const g = E.loup.g;
+    if (!g.reste.length && !g.nuit) {
+      dire('Tout le monde se réveille. Passez-vous le téléphone pour savoir si vous êtes amoureux.');
+      return aller({ phase: 'amour', i: 0, vu: false });
+    }
+    if (!g.reste.length) return loupMatin(g);
+    interpeller(g.reste[0], 'réveille-toi', 'réveillez-vous');
+    aller({ phase: 'appel', sel: null, multi: [], vu: false });
+  }, 5500);
+}
+function loupAppel(g) {
+  const role = g.reste[0];
+  if (role === 'sorciere') return loupSorciere(g);
+  const { titre, aide, qui, resultat, bouton, max = 1, min = max } = NUIT[role], pris = g.multi;
+  const possible = (j, i) => j.vivant && (qui ? qui(g, j, i) : j.role !== role);
+  if (g.vu) return afficher(`${enCours()}<div class="plein centre"><h1>${pris.map(i => esc(g.joueurs[i].nom)).join(', ')}</h1><div class="secret">${resultat(g, pris)}</div></div>${bas(principal('Refermer les yeux', 'finAppel'))}`);
+  const assez = pris.length >= Math.min(min, g.joueurs.filter(possible).length);
+  const texte = !min && !pris.length ? 'Ne désigner personne' : max === 1 && pris.length ? `${bouton} ${esc(g.joueurs[pris[0]].nom)}` : bouton;
+  afficher(`${enCours()}<h1>${titre}</h1>${aide ? `<p class="doux">${aide}</p>` : ''}${choix(g.joueurs, possible, pris, 'multi')}
+    ${bas(principal(texte, resultat ? 'voirCarte' : 'finAppel', assez ? '' : 'disabled'))}`);
+}
+// Un nouveau choix remplace le plus ancien quand le compte est atteint.
+actions.multi = v => { const g = partie(), m = g.multi, i = +v; aller({ multi: m.includes(i) ? m.filter(x => x !== i) : [...m, i].slice(-(NUIT[g.reste[0]].max || 1)) }); };
+
+function loupSorciere(g) {
+  const sel = g.joueurs[g.sel], victimes = g.attaques.map(i => esc(g.joueurs[i].nom));
+  afficher(`${enCours()}<h1>${victimes.length ? `Sorcière, ${victimes.join(' et ')} ${victimes.length > 1 ? 'vont' : 'va'} mourir` : 'Sorcière, la nuit est calme'}</h1>
+    ${!g.soin ? '<p class="doux">Tu as déjà utilisé ta potion de vie.</p>' : g.attaques.map((i, k) => `<button class="puce" id="soin${i}" data-a="soigner" data-v="${i}" aria-pressed="${g.sauve === i}">${g.sauve === i ? 'Potion de vie utilisée sur' : 'Sauver'} ${victimes[k]}</button>`).join('')}
+    ${g.poison ? `<p>Potion de mort : touche un joueur, ou personne.</p>${choix(g.joueurs, (j, i) => j.vivant && j.role !== 'sorciere' && !g.attaques.includes(i), g.sel)}` : '<p class="doux">Tu as déjà utilisé ta potion de mort.</p>'}
+    ${bas(principal(sel ? `Empoisonner ${esc(sel.nom)} et refermer les yeux` : 'Refermer les yeux', 'finAppel'))}`);
+}
+actions.soigner = v => aller({ sauve: partie().sauve === +v ? null : +v });
+actions.finAppel = () => {
+  const g = partie(), role = g.reste.shift();
+  if (role === 'sorciere') {
+    if (g.sauve !== null) g.soin = false;
+    if (g.sel !== null) { g.empoisonne = g.sel; g.poison = false; }
+  } else NUIT[role].fin?.(g, g.multi);
+  interpeller(role, 'rendors-toi', 'rendormez-vous');
+  aller({ phase: 'dort', sel: null, multi: [], vu: false });
+};
+
+/* ---------- Le jour ---------- */
+
+function loupMatin(g) {
+  const { morts, ancienTouche, rouille } = finDeNuit(g), infos = [];
+  if (morts.includes(g.rouille)) infos.push(`L'épée rouillée du Chevalier a eu raison de ${g.joueurs[g.rouille].nom}.`);
+  Object.assign(g, { ancienTouche, rouille });
+  mourir(g, morts, 'Le jour se lève', 'debat', infos);
+}
+function mourir(g, morts, titre, ensuite, infos = []) {
+  const chagrin = mortDeChagrin(g.joueurs, morts, g.amants), matin = ensuite === 'debat' && g.phase === 'dort';
+  if (chagrin !== null) morts = [...morts, chagrin];
+  morts.forEach(i => g.joueurs[i].vivant = false);
+  // L'Enfant sauvage devient loup en silence : lui seul connaît son modèle.
+  const enfant = g.joueurs.find(j => j.vivant && j.role === 'enfant');
+  if (enfant && morts.includes(g.modele)) Object.assign(enfant, { role: 'loup', sauvage: true });
+  const ours = matin ? oursGrogne(g.joueurs) : null;
+  if (ours !== null) infos.push(ours ? "L'ours grogne : un loup est assis à côté de son montreur." : "L'ours ne grogne pas.");
+  if (matin) dire(`Le jour se lève. Tout le monde se réveille.${ours ? " L'ours grogne." : ''}`);
+  aller({ phase: 'annonce', morts, chagrin, titre, ensuite, infos, sel: null });
+}
+function loupAnnonce(g) {
+  afficher(`${enCours()}<div class="plein centre"><h1>${g.titre}</h1>
+    ${g.morts.length ? g.morts.map(i => `<div class="fiche"><p>${esc(g.joueurs[i].nom)} est mort·e${i === g.chagrin ? ' de chagrin' : ''}</p><p class="gros">${nomRole(g.joueurs[i].role)}</p></div>`).join('') : "<p>Personne n'est mort.</p>"}
+    ${g.infos.map(t => `<p>${esc(t)}</p>`).join('')}</div>
+    ${bas(principal('Continuer', 'apresMorts'))}`);
+}
+const idiotDevoile = (g, j) => g.idiotVu && j.role === 'idiot';
+actions.apresMorts = () => {
+  const g = partie(), chef = g.joueurs[g.capitaine];
+  if (g.angeGagne) return aller({ phase: 'fin', gagnant: 'ange' });
+  if (!g.tir && g.joueurs.some(j => j.vivant) && g.joueurs.some(j => j.role === 'chasseur' && !j.vivant)) return aller({ phase: 'chasse', tir: true });
+  const gagnant = gagnantLoup(g.joueurs, g.amants, g.charmes);
+  const elire = E.loup.speciaux.includes('capitaine') && (!chef?.vivant || idiotDevoile(g, chef));
+  aller(gagnant ? { phase: 'fin', gagnant } : { phase: elire ? 'capitaine' : g.ensuite, sel: null });
+};
+// Même écran pour l'élection du premier matin et pour la succession.
+function loupCapitaine(g) {
+  const sel = g.joueurs[g.sel], ancien = g.joueurs[g.capitaine];
+  afficher(`${enCours()}<h1>${ancien ? `${esc(ancien.nom)}, nomme le prochain capitaine` : 'Élisez un capitaine'}</h1><p class="doux">Sa voix compte double. En cas d'égalité, c'est lui qui tranche${vivantAvec(g, 'bouc') ? ', sauf si le bouc émissaire est en vie' : ''}.</p>
+    ${choix(g.joueurs, j => j.vivant && !idiotDevoile(g, j), g.sel)}${bas(principal(sel ? `${esc(sel.nom)} devient capitaine` : 'Choisir', 'elire', sel ? '' : 'disabled'))}`);
+}
+actions.elire = () => { const g = partie(); aller({ capitaine: g.sel, phase: g.ensuite, sel: null }); };
+function loupChasse(g) {
+  const sel = g.joueurs[g.sel];
+  afficher(`${enCours()}<h1>Chasseur, qui emportes-tu ?</h1>${choix(g.joueurs, j => j.vivant, g.sel)}${bas(principal(sel ? `Tirer sur ${esc(sel.nom)}` : 'Tirer', 'tirer', sel ? '' : 'disabled'))}`);
+}
+actions.tirer = () => { const g = partie(); mourir(g, [g.sel], 'Le chasseur a tiré', g.ensuite); };
+function loupDebat(g) {
+  const sel = g.joueurs[g.sel], chef = g.joueurs[g.capitaine], accuse = g.joueurs[g.corbeau], idiot = g.joueurs.find(j => j.vivant && idiotDevoile(g, j));
+  const rappels = [`${g.joueurs.filter(j => j.vivant).length} joueurs en vie. Touchez celui que le village élimine.`,
+    chef?.vivant && `Capitaine : ${chef.nom}, sa voix compte double.`,
+    accuse?.vivant && `Le corbeau accuse ${accuse.nom} : deux voix contre lui.`,
+    idiot && `${idiot.nom} ne vote plus.`].filter(Boolean);
+  afficher(`${enCours()}<h1>Débattez, puis votez</h1>${rappels.map(t => `<p class="doux">${esc(t)}</p>`).join('')}
+    ${choix(g.joueurs, j => j.vivant, g.sel)}
+    ${bas(`${vivantAvec(g, 'bouc') ? '<button data-a="egalite">Égalité des voix</button>' : ''}${principal(sel ? `Éliminer ${esc(sel.nom)}` : "N'éliminer personne", 'voteLoup')}`)}`);
+}
+actions.voteLoup = () => {
+  const g = partie(), j = g.joueurs[g.sel], titre = 'Le village a tranché';
+  if (!j) return mourir(g, [], titre, 'pret');
+  if (j.role === 'idiot' && !g.idiotVu) {
+    g.idiotVu = true;
+    return mourir(g, [], titre, 'pret', [`${j.nom} est l'Idiot du village : il reste en vie, mais ne vote plus.`]);
+  }
+  g.angeGagne = j.role === 'ange' && g.nuit === 1;
+  mourir(g, [g.sel], titre, 'pret');
+};
+actions.egalite = () => { const g = partie(); mourir(g, [g.joueurs.findIndex(j => j.vivant && j.role === 'bouc')], 'Égalité : le bouc émissaire paie', 'pret'); };
+function loupFin(g) {
+  const titres = { loups: 'Les loups gagnent', village: 'Le village gagne', amoureux: 'Les amoureux gagnent', blanc: 'Le Loup blanc gagne', ange: "L'Ange gagne", flute: 'Le Joueur de flûte gagne', personne: 'Tout le monde est mort' };
+  afficher(`${retour}<h1>${titres[g.gagnant]}</h1>
+    <ul class="liste">${g.joueurs.map((j, i) => `<li class="rang"><span class="${j.vivant ? '' : 'mort'}">${esc(j.nom)}</span><span class="doux">${j.sauvage ? 'Enfant sauvage devenu loup' : nomRole(j.role)}${g.amants.includes(i) ? ', amoureux' : ''}</span></li>`).join('')}</ul>
+    ${bas(`<button data-a="reglagesJeu">Changer les cartes</button>${principal('Rejouer', 'lancerLoup')}`)}`);
+}
 </script>
 <script>
 // Poker : le téléphone de l'hôte garde la partie et envoie à chacun sa propre vue.
