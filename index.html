@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tripot entre amis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d0910">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=Chakra+Petch:wght@400;500;600&family=Courier+Prime:wght@400;700&family=Fredoka:wght@400;500;600&family=Grenze:wght@400;500;600&family=Jost:wght@400;500;600&family=Patrick+Hand&family=Rubik:wght@400;500;600;800&display=swap">
+<style>
+/* Chaque jeu a ses couleurs et sa police. --ivoire : texte ; --laiton : ce qui se touche ; --sur : texte posé dessus. */
+:root{--fond:#1a1115;--n1:#2a1c22;--n2:#3a2830;--ivoire:#f6eedd;--doux:#cdbab3;--laiton:#f6eedd;--sur:#1a1115;--rouge:#a5162c;--trait:#5e3340;--dos:#7b1a2c;--dos2:#8f2438;--police:Jost,"Century Gothic",Futura,sans-serif;color-scheme:dark}
+[data-jeu=poker]{--fond:#1d0910;--n1:#31121c;--n2:#451c29;--laiton:#dcb466;--sur:#1d0910;--doux:#cfb3ad;--tuile:#6b1728}
+[data-jeu=undercover]{--fond:#101a22;--n1:#1c2a35;--n2:#2b3d4b;--ivoire:#f0f4f3;--doux:#a9bcc8;--laiton:#ff6257;--sur:#101a22;--trait:#40576a;--dos:#24405a;--dos2:#2d4e6d;--tuile:#24405a;--police:"Courier Prime","Courier New",monospace}
+[data-jeu=loup]{--fond:#130f2c;--n1:#201a45;--n2:#302866;--ivoire:#efecff;--doux:#b8b0de;--laiton:#c9bcff;--sur:#130f2c;--trait:#4a4090;--dos:#352c78;--dos2:#41378f;--tuile:#352c78;--police:Grenze,Georgia,serif}
+[data-jeu=espion]{--fond:#06302f;--n1:#0c4442;--n2:#165a57;--ivoire:#ecfaf6;--doux:#a3d0c8;--laiton:#ffa588;--sur:#06302f;--trait:#2c7672;--dos:#0f5c58;--dos2:#176d68;--tuile:#0f6660;--police:"Chakra Petch","Trebuchet MS",sans-serif}
+[data-jeu=tabou]{--fond:#ffd23f;--n1:#ffe07a;--n2:#fff0b8;--ivoire:#201a08;--doux:#5b4a10;--laiton:#b8001f;--sur:#fff;--trait:#b8921a;--tuile:#ffd23f;--police:Archivo,Arial,sans-serif;color-scheme:light}
+[data-jeu=devine]{--fond:#1b46c2;--n1:#2a57d6;--n2:#163aa3;--ivoire:#fff;--doux:#d3defc;--laiton:#ffe45c;--sur:#122e80;--trait:#7d9cf5;--tuile:#1b46c2;--police:Fredoka,"Trebuchet MS",sans-serif}
+[data-jeu=bombe]{--fond:#ff8126;--n1:#ff9b52;--n2:#ffb884;--ivoire:#200d02;--doux:#4d2207;--laiton:#200d02;--sur:#ffd9b8;--trait:#a84a08;--tuile:#ff8126;--police:Rubik,Arial,sans-serif;color-scheme:light}
+[data-jeu=bac]{--fond:#fbfcff;--n1:#e8eefb;--n2:#d5e0f6;--ivoire:#1b2c66;--doux:#4d5c8e;--laiton:#c91f45;--sur:#fff;--trait:#93a7da;--tuile:#fbfcff;--police:"Patrick Hand","Comic Sans MS",cursive;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--ivoire);font:400 17px/1.45 var(--police);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+#app{min-height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:20px;padding:calc(16px + env(safe-area-inset-top)) 20px 0}
+h1{font-size:34px;font-weight:500;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+.doux{color:var(--doux)}
+.centre{text-align:center}
+.plein{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:24px}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:12px;padding:10px 18px;background:var(--n2);cursor:pointer;touch-action:manipulation;transition:transform .12s ease-out}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+:focus-visible{outline:3px solid var(--laiton);outline-offset:3px}
+.or{background:var(--laiton);color:var(--sur);font-weight:600}
+.lien{background:none;color:var(--laiton);padding-inline:0;text-align:left}
+input:not([type=range]){width:100%;min-height:48px;border:1px solid var(--trait);border-radius:12px;background:var(--n1);padding:10px 14px}
+input::placeholder{color:var(--doux);opacity:.75}
+input[type=range]{width:100%;height:44px;accent-color:var(--laiton);margin:0}
+.haut{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:12px}
+/* Action principale toujours en bas, sous le pouce */
+.bas{position:sticky;bottom:0;margin:auto -20px 0;padding:14px 20px calc(16px + env(safe-area-inset-bottom));background:var(--fond);display:grid;gap:10px}
+.bas .or{min-height:56px}
+.ligne{display:flex;align-items:center;gap:10px}
+.ligne>:first-child{flex:1}
+.liste{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.liste .rang{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:var(--n1);border-radius:12px;padding:12px 16px;min-height:52px;text-align:left}
+.rang[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--laiton)}
+.mort{opacity:.5;text-decoration:line-through}
+.pas{display:flex;align-items:center;gap:6px;flex:none!important}
+.pas button{width:48px;padding:0;font-size:22px}
+.pas output{width:32px;text-align:center;font-weight:600}
+
+/* Accueil */
+.tuiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-bottom:24px}
+.tuile{display:flex;flex-direction:column;justify-content:flex-end;min-height:186px;padding:12px 14px 14px;border-radius:18px;background:var(--tuile);color:var(--ivoire);font-family:var(--police);text-align:left;line-height:1.2}
+.tuile svg{flex:1;width:100%;height:104px;margin-bottom:10px}
+.tuile b{font-size:22px;font-weight:600}
+.tuile span{font-size:15px;color:var(--doux)}
+body[data-jeu=bac],body[data-jeu=loup]{font-size:19px}
+body[data-jeu=bac]{background:linear-gradient(#e6ecfa 1px,transparent 1px) 0 0/100% 32px var(--fond)}
+
+/* Jeux de soirée */
+#pause{width:min(400px,calc(100% - 40px));border:0;border-radius:20px;padding:24px;background:var(--n2);color:var(--ivoire)}
+#pause[open]{display:grid;gap:12px}
+#pause button:not(.or){background:var(--n1)}
+#pause::backdrop{background:#000a;backdrop-filter:blur(8px)}
+.puces{display:flex;flex-wrap:wrap;gap:8px}
+.puce{background:var(--n1);min-height:44px;padding:8px 14px;box-shadow:inset 0 0 0 1px var(--trait)}
+.puce[aria-pressed=true]{background:var(--laiton);color:var(--sur);box-shadow:none}
+.geant{font-size:clamp(44px,15vw,96px);font-weight:600;line-height:1.02;overflow-wrap:anywhere;text-wrap:balance}
+.chrono{font-size:34px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.fiche{width:100%;border-radius:20px;background:var(--ivoire);color:var(--fond);padding:24px 20px;text-align:center}
+.fiche ul{list-style:none;margin:18px 0 0;padding:18px 0 0;border-top:2px dashed;display:grid;gap:8px;font-size:22px}
+.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trois button{padding-inline:4px;min-height:56px}
+#app.large{max-width:none}
+.toucher{flex:1;width:100%;background:none;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center}
+
+/* Cartes */
+.carte{display:inline-grid;place-content:center;justify-items:center;width:48px;aspect-ratio:5/7;border-radius:7px;background:var(--ivoire);color:var(--fond);font-weight:600;line-height:1;font-size:21px;flex:none}
+.carte.r{color:var(--rouge)}
+.carte.dos,.secret.dos{background:repeating-linear-gradient(45deg,var(--dos) 0 5px,var(--dos2) 5px 10px);box-shadow:inset 0 0 0 3px var(--ivoire)}
+.carte.vide{background:none;box-shadow:inset 0 0 0 1px var(--trait)}
+.mini .carte{width:28px;font-size:14px;border-radius:5px}
+.mini .carte.dos{box-shadow:inset 0 0 0 2px var(--ivoire)}
+.grande .carte{width:78px;font-size:34px;border-radius:10px}
+.secret{width:min(250px,70vw);aspect-ratio:5/7;border-radius:20px;background:var(--ivoire);color:var(--fond);display:grid;place-content:center;gap:12px;padding:20px;text-align:center}
+.secret.dos{box-shadow:inset 0 0 0 10px var(--ivoire)}
+.secret b{font-size:34px;font-weight:600;line-height:1.1;overflow-wrap:anywhere}
+.code{font-size:64px;font-weight:600;letter-spacing:.14em;margin-right:-.14em;line-height:1}
+#code{text-transform:uppercase}
+
+/* Table de poker */
+.poker{gap:12px!important}
+.autres{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.siege{width:calc(25% - 6px);max-width:110px;background:var(--n1);border-radius:12px;padding:8px 4px;text-align:center;font-size:14px;line-height:1.3;box-shadow:inset 0 0 0 1px transparent}
+.siege b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.siege .mini{display:flex;gap:3px;justify-content:center;margin:5px 0;min-height:39px}
+.siege.tour,.moi.tour{box-shadow:inset 0 0 0 2px var(--ivoire)}
+.siege.off{opacity:.45}
+.tapis{flex:1;min-height:172px;border-radius:90px;background:var(--n2);box-shadow:inset 0 0 0 6px var(--n1),inset 0 0 0 7px var(--trait);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 18px;text-align:center}
+.tapis .cinq{display:flex;gap:6px}
+.moi{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--n1);border-radius:16px;padding:12px 16px}
+.moi .grande{display:flex;gap:6px}
+.gros{font-size:34px;font-weight:500;line-height:1.1;font-variant-numeric:tabular-nums}
+.actions{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.actions button{padding-inline:6px;min-height:56px}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.presets button{padding-inline:4px;font-size:15px}
+.info{min-height:24px;text-align:center}
+.serre .grande .carte{width:58px;font-size:26px}.serre .tapis{min-height:130px;padding-block:12px}
+.nombreux .tapis{min-height:120px;padding-block:10px;gap:6px}.nombreux .grande .carte{width:58px;font-size:26px}
+.nombreux:not(.fini) .siege{padding-block:6px}.nombreux:not(.fini) .mini{min-height:23px;margin:3px 0}.nombreux:not(.fini) .mini .carte{width:16px;border-radius:3px}
+.nombreux.serre .info{display:none}.nombreux.serre .tapis{min-height:100px}.nombreux.serre .grande .carte{width:44px;font-size:20px}.nombreux.serre .moi{padding-block:8px}.nombreux.serre .moi .doux{display:none}
+@media(max-height:620px){.grande .carte{width:58px;font-size:26px}.tapis{min-height:130px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<dialog id="pause" aria-label="Partie en pause"></dialog>
+<div id="annonce" aria-live="polite" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+<script>
+// Règles pures des jeux : aucun affichage, aucun réseau. Testées par test.js.
+
+function melanger(liste) {
+  const a = [...liste];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Prénoms vides remplacés, doublons numérotés.
+function prenoms(liste) {
+  const pris = new Set();
+  return liste.map((n, i) => {
+    const base = String(n).trim().slice(0, 14) || `Joueur ${i + 1}`;
+    let nom = base;
+    for (let k = 2; pris.has(nom); k++) nom = `${base} ${k}`;
+    pris.add(nom);
+    return nom;
+  });
+}
+
+/* ---------- Undercover ---------- */
+
+const maxIntrus = n => Math.floor((n - 1) / 2);
+
+function distribuer(noms, nbUnder, nbWhite, paire) {
+  const [civil, under] = melanger(paire);
+  const roles = melanger(noms.map((_, i) => i < nbUnder ? 'under' : i < nbUnder + nbWhite ? 'white' : 'civil'));
+  return noms.map((nom, i) => ({
+    nom, role: roles[i], vivant: true,
+    mot: { civil, under, white: null }[roles[i]],
+  }));
+}
+
+function ordreDeParole(joueurs) {
+  const ordre = melanger(joueurs.map((_, i) => i).filter(i => joueurs[i].vivant));
+  while (joueurs[ordre[0]].role === 'white') ordre.push(ordre.shift());
+  return ordre;
+}
+
+function gagnantUndercover(joueurs) {
+  const vivants = joueurs.filter(j => j.vivant);
+  const civils = vivants.filter(j => j.role === 'civil').length;
+  if (civils === vivants.length) return 'civil';
+  return civils <= 1 ? 'intrus' : null;
+}
+
+function memeMot(a, b) {
+  const net = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/œ/g, 'oe').trim().replace(/^(les|le|la|un|une|des|l['’])\s*(?=\S)/, (m, art) => /['’]$/.test(art) || /\s$/.test(m) ? '' : m)
+    .replace(/[^a-z0-9]/g, '').replace(/[sx]$/, '');
+  return net(a) !== '' && net(a) === net(b);
+}
+
+/* ---------- Loup-Garou ---------- */
+
+const loupsConseilles = n => Math.max(1, Math.floor(n / 4));
+
+function distribuerLoup(noms, nbLoups, speciaux) {
+  const roles = melanger(noms.map((_, i) => i < nbLoups ? 'loup' : speciaux[i - nbLoups] || 'villageois'));
+  return noms.map((nom, i) => ({ nom, role: roles[i], vivant: true }));
+}
+
+// Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres.
+function gagnantLoup(joueurs) {
+  const vivants = joueurs.filter(j => j.vivant), loups = vivants.filter(j => j.role === 'loup').length;
+  if (!vivants.length) return 'personne';
+  if (!loups) return 'village';
+  return loups >= vivants.length - loups ? 'loups' : null;
+}
+
+/* ---------- Espion ---------- */
+
+function distribuerEspion(noms, lieu) {
+  const espion = Math.floor(Math.random() * noms.length);
+  let sac = [];
+  return noms.map((nom, i) => {
+    if (i === espion) return { nom, espion: true };
+    if (!sac.length) sac = melanger(lieu.roles);
+    return { nom, espion: false, role: sac.pop() };
+  });
+}
+
+/* ---------- Poker : une carte = rang * 4 + couleur, rang de 2 à 14 ---------- */
+
+const PAQUET = Array.from({ length: 52 }, (_, i) => i + 8);
+const MAINS = ['Carte haute', 'Paire', 'Double paire', 'Brelan', 'Suite', 'Couleur', 'Full', 'Carré', 'Quinte flush'];
+
+// Meilleure main de 5 cartes parmi 5 à 7, sous forme de nombre comparable.
+function force(cartes) {
+  const suite = rangs => {
+    const s = new Set(rangs);
+    if (s.has(14)) s.add(1);
+    for (let h = 14; h >= 5; h--) if ([0, 1, 2, 3, 4].every(k => s.has(h - k))) return h;
+    return 0;
+  };
+  const note = (cat, rangs) => [0, 1, 2, 3, 4].reduce((n, i) => n * 15 + (rangs[i] || 0), cat);
+  const rangs = cartes.map(c => c >> 2).sort((a, b) => b - a);
+  const nb = {};
+  rangs.forEach(r => nb[r] = (nb[r] || 0) + 1);
+  const uniques = Object.keys(nb).map(Number).sort((a, b) => b - a);
+  const avec = n => uniques.filter(r => nb[r] >= n);
+  const sauf = (...x) => rangs.filter(r => !x.includes(r));
+
+  const couleur = [0, 1, 2, 3].map(s => cartes.filter(c => (c & 3) === s).map(c => c >> 2).sort((a, b) => b - a)).find(l => l.length >= 5);
+  if (couleur && suite(couleur)) return note(8, [suite(couleur)]);
+  const [carre] = avec(4), [brelan] = avec(3), paires = avec(2);
+  if (carre) return note(7, [carre, sauf(carre)[0]]);
+  const autre = paires.find(r => r !== brelan);
+  if (brelan && autre) return note(6, [brelan, autre]);
+  if (couleur) return note(5, couleur);
+  if (suite(rangs)) return note(4, [suite(rangs)]);
+  if (brelan) return note(3, [brelan, ...sauf(brelan)]);
+  if (paires.length > 1) return note(2, [paires[0], paires[1], sauf(paires[0], paires[1])[0]]);
+  if (paires.length) return note(1, [paires[0], ...sauf(paires[0])]);
+  return note(0, rangs);
+}
+const nomMain = f => MAINS[Math.floor(f / 15 ** 5)];
+
+function nouvelleTable(noms) {
+  return {
+    main: 0, donneur: Math.floor(Math.random() * noms.length), tour: -1, fini: true,
+    joueurs: noms.map(nom => ({ nom, jetons: 1000, cartes: [], mise: 0, total: 0, couche: true, parle: false, dit: '' })),
+  };
+}
+
+const enJeu = g => g.joueurs.filter(j => !j.couche);
+const pot = g => g.joueurs.reduce((s, j) => s + j.total, 0);
+
+function suivant(g, depuis, ok) {
+  const n = g.joueurs.length;
+  for (let k = 1; k <= n; k++) if (ok(g.joueurs[(depuis + k) % n])) return (depuis + k) % n;
+  return -1;
+}
+
+function miser(j, montant) {
+  const m = Math.min(montant, j.jetons);
+  j.jetons -= m; j.mise += m; j.total += m;
+}
+
+function nouvelleMain(g, paquet = melanger(PAQUET)) {
+  g.main++;
+  g.grosse = 20 * 2 ** Math.floor((g.main - 1) / 10);
+  g.paquet = [...paquet]; g.table = []; g.fini = false; g.abattage = false; g.gains = [];
+  for (const j of g.joueurs) {
+    Object.assign(j, { mise: 0, total: 0, parle: false, dit: '', couche: j.jetons === 0 });
+    j.cartes = j.couche ? [] : g.paquet.splice(0, 2);
+  }
+  const actif = j => !j.couche;
+  g.donneur = suivant(g, g.donneur, actif);
+  // À deux, le donneur paie la petite mise et parle en premier.
+  const petite = enJeu(g).length === 2 ? g.donneur : suivant(g, g.donneur, actif);
+  const grosse = suivant(g, petite, actif);
+  miser(g.joueurs[petite], g.grosse / 2);
+  miser(g.joueurs[grosse], g.grosse);
+  g.aSuivre = g.grosse; g.relanceMin = g.grosse;
+  avancer(g, grosse);
+}
+
+function doitParler(g) {
+  const riches = enJeu(g).filter(j => j.jetons > 0);
+  return j => !j.couche && j.jetons > 0 && (j.mise < g.aSuivre || (!j.parle && riches.length > 1));
+}
+
+function avancer(g, depuis) {
+  if (enJeu(g).length === 1) return regler(g);
+  g.tour = suivant(g, depuis, doitParler(g));
+  while (g.tour < 0) {
+    if (g.table.length === 5) return regler(g);
+    g.table.push(...g.paquet.splice(0, g.table.length ? 1 : 3));
+    g.joueurs.forEach(j => { j.mise = 0; j.parle = false; if (!j.couche && j.jetons) j.dit = ''; });
+    g.aSuivre = 0; g.relanceMin = g.grosse;
+    g.tour = suivant(g, g.donneur, doitParler(g));
+  }
+}
+
+function coups(g) {
+  const j = g.joueurs[g.tour];
+  const max = j.mise + j.jetons;
+  const peutRelancer = max > g.aSuivre && enJeu(g).some(a => a !== j && a.jetons > 0);
+  return {
+    suivre: Math.min(g.aSuivre - j.mise, j.jetons),
+    relance: peutRelancer ? { min: Math.min(g.aSuivre + g.relanceMin, max), max } : null,
+  };
+}
+
+// Renvoie false si le coup est interdit ; la partie n'est alors pas modifiée.
+function jouer(g, i, type, montant) {
+  if (g.fini || g.tour !== i) return false;
+  const j = g.joueurs[i], c = coups(g);
+  if (type === 'coucher') {
+    j.couche = true; j.dit = 'Couché';
+  } else if (type === 'suivre') {
+    j.dit = c.suivre ? 'Suit' : 'Parole';
+    miser(j, c.suivre);
+  } else if (type === 'relancer') {
+    if (!c.relance || !Number.isInteger(montant) || montant < c.relance.min || montant > c.relance.max) return false;
+    // shortcut: un tapis inférieur à la relance minimale rouvre les relances, à corriger pour un jeu de compétition
+    enJeu(g).forEach(a => a.parle = false);
+    g.relanceMin = Math.max(g.relanceMin, montant - g.aSuivre);
+    miser(j, montant - j.mise);
+    g.aSuivre = montant;
+    j.dit = `Mise ${montant}`;
+  } else return false;
+  if (!j.couche && !j.jetons) j.dit = 'Tapis';
+  j.parle = true;
+  avancer(g, i);
+  return true;
+}
+
+function regler(g) {
+  const js = g.joueurs, restants = enJeu(g);
+  g.tour = -1; g.fini = true; g.abattage = restants.length > 1;
+  // La part que personne n'a suivie revient à son propriétaire.
+  const [premier, second] = [...js].sort((a, b) => b.total - a.total);
+  const rendu = premier.total - second.total;
+  if (!premier.couche) { premier.total -= rendu; premier.jetons += rendu; }
+  g.pot = pot(g);
+
+  const forces = new Map(restants.map(j => [j, g.abattage ? force([...j.cartes, ...g.table]) : 0]));
+  const gains = new Map();
+  const paliers = [...new Set(restants.map(j => j.total))].sort((a, b) => a - b);
+  let bas = 0;
+  paliers.forEach((haut, k) => {
+    const plafond = k === paliers.length - 1 ? Infinity : haut;
+    const lot = js.reduce((s, j) => s + Math.max(0, Math.min(j.total, plafond) - bas), 0);
+    const candidats = restants.filter(j => j.total >= haut);
+    const top = Math.max(...candidats.map(j => forces.get(j)));
+    // Jetons indivisibles : au premier gagnant après le donneur.
+    const rang = j => (js.indexOf(j) - g.donneur - 1 + js.length) % js.length;
+    const gagnants = candidats.filter(j => forces.get(j) === top).sort((a, b) => rang(a) - rang(b));
+    gagnants.forEach((j, n) => {
+      const part = Math.floor(lot / gagnants.length) + (n < lot % gagnants.length ? 1 : 0);
+      j.jetons += part;
+      gains.set(j, (gains.get(j) || 0) + part);
+    });
+    bas = haut;
+  });
+  js.forEach(j => { j.total = 0; j.mise = 0; });
+  g.gains = [...gains].map(([j, gain]) => ({ nom: j.nom, gain, main: g.abattage ? nomMain(forces.get(j)) : '' }));
+}
+
+// Ce que le joueur i a le droit de voir : jamais les cartes cachées des autres.
+function vue(g, i, enLigne = () => true) {
+  const riches = g.joueurs.filter(j => j.jetons > 0);
+  return {
+    moi: i, main: g.main, grosse: g.grosse, table: g.table, tour: g.tour, fini: g.fini, donneur: g.donneur,
+    pot: g.fini ? g.pot : pot(g), gains: g.gains,
+    champion: g.fini && riches.length === 1 ? riches[0].nom : null,
+    coups: g.tour === i ? coups(g) : null,
+    joueurs: g.joueurs.map((j, k) => ({
+      nom: j.nom, jetons: j.jetons, mise: j.mise, couche: j.couche, dit: j.dit,
+      sorti: !j.cartes.length || (g.fini && !j.jetons), enLigne: enLigne(k),
+      cartes: k === i || (g.fini && g.abattage && !j.couche) ? j.cartes : j.cartes.map(() => null),
+    })),
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = {
+  melanger, prenoms, maxIntrus, distribuer, ordreDeParole, gagnantUndercover, memeMot,
+  loupsConseilles, distribuerLoup, gagnantLoup, distribuerEspion,
+  force, nomMain, nouvelleTable, nouvelleMain, coups, jouer, vue, pot,
+};
+</script>
+<script>
+const PAIRES = `Café/Thé
+Piscine/Mer
+Vélo/Trottinette
+Chat/Lapin
+Pizza/Quiche
+Guitare/Violon
+Neige/Pluie
+Train/Métro
+Cinéma/Théâtre
+Fromage/Beurre
+Couteau/Ciseaux
+Lune/Soleil
+Montre/Réveil
+Plage/Désert
+Boulanger/Pâtissier
+Requin/Dauphin
+Miel/Confiture
+Avion/Hélicoptère
+Lunettes/Loupe
+Parapluie/Imperméable
+Tennis/Badminton
+Coiffeur/Barbier
+Hôtel/Camping
+Château/Manoir
+Pirate/Corsaire
+Vampire/Zombie
+Sorcière/Fée
+Médecin/Infirmier
+Policier/Détective
+Loup/Renard
+Abeille/Guêpe
+Grenouille/Crapaud
+Corbeau/Pigeon
+Lion/Tigre
+Cheval/Âne
+Souris/Hamster
+Pingouin/Phoque
+Crocodile/Lézard
+Papillon/Libellule
+Araignée/Scorpion
+Fraise/Framboise
+Citron/Pamplemousse
+Pomme/Poire
+Pêche/Abricot
+Tomate/Poivron
+Carotte/Navet
+Frites/Chips
+Riz/Semoule
+Crêpe/Gaufre
+Croissant/Brioche
+Chocolat/Caramel
+Glace/Yaourt
+Bière/Cidre
+Champagne/Limonade
+Moutarde/Ketchup
+Hamburger/Kebab
+Sushi/Huître
+Raclette/Fondue
+Fourchette/Cuillère
+Assiette/Bol
+Verre/Tasse
+Four/Micro-ondes
+Frigo/Congélateur
+Canapé/Fauteuil
+Lit/Hamac
+Oreiller/Couverture
+Douche/Bain
+Savon/Shampoing
+Brosse à dents/Peigne
+Balai/Aspirateur
+Lampe/Bougie
+Escalier/Ascenseur
+Porte/Fenêtre
+Cave/Grenier
+Jardin/Parc
+Forêt/Jungle
+Montagne/Colline
+Rivière/Lac
+Volcan/Séisme
+Orage/Tempête
+Camion/Bus
+Moto/Scooter
+Bateau/Sous-marin
+Taxi/Ambulance
+Football/Rugby
+Ski/Snowboard
+Boxe/Judo
+Danse/Gymnastique
+Échecs/Dames
+Poker/Roulette
+Piano/Accordéon
+Tambour/Cymbales
+Concert/Festival
+Livre/Magazine
+Lettre/Carte postale
+Stylo/Crayon
+Cahier/Agenda
+École/Université
+Bureau/Atelier
+Banque/Casino
+Boulangerie/Épicerie
+Marché/Supermarché
+Hôpital/Pharmacie
+Prison/Commissariat
+Musée/Bibliothèque
+Église/Cimetière
+Mariage/Anniversaire
+Noël/Halloween
+Cadeau/Surprise
+Bague/Collier
+Chapeau/Casquette
+Écharpe/Cravate
+Gants/Chaussettes
+Bottes/Baskets
+Robe/Jupe
+Jean/Short
+Valise/Sac à dos
+Téléphone/Tablette
+Photo/Tableau
+Miroir/Vitre
+Ballon/Bulle
+Magicien/Clown
+Roi/Président
+Robot/Extraterrestre
+Fantôme/Ange
+Rêve/Souvenir
+Secret/Mensonge
+Tatouage/Maquillage`.split('\n').map(l => l.split('/'));
+
+if (typeof module !== 'undefined') module.exports = { PAIRES };
+</script>
+<script>
+// Contenu écrit pour ce projet : un élément par ligne.
+
+const LIEUX = `Avion:pilote,steward,passager,mécanicien,enfant qui pleure,voyageur en retard
+Hôpital:chirurgien,infirmier,patient,visiteur,ambulancier,agent d'accueil
+Casino:croupier,joueur,videur,barman,directeur,tricheur
+Plage:sauveteur,vendeur de glaces,surfeur,vacancier,enfant,plongeur
+École:professeur,élève,directeur,cuisinier,surveillant,parent
+Restaurant:chef,serveur,client,plongeur,critique culinaire,livreur
+Supermarché:caissier,client,vigile,boucher,responsable de rayon,livreur
+Cirque:clown,jongleur,dompteur,acrobate,spectateur,magicien
+Prison:gardien,détenu,avocat,directeur,visiteur,cuisinier
+Théâtre:acteur,metteur en scène,spectateur,souffleur,costumier,ouvreur
+Musée:guide,gardien,touriste,restaurateur de tableaux,étudiant,voleur
+Station de ski:moniteur,skieur,pisteur,loueur de skis,débutant,serveur du chalet
+Sous-marin:capitaine,cuisinier,mécanicien,radio,sonariste,matelot
+Station spatiale:commandant,scientifique,touriste,ingénieur,médecin,pilote
+Hôtel:réceptionniste,client,femme de chambre,portier,directeur,cuisinier
+Banque:guichetier,client,braqueur,vigile,directeur,convoyeur
+Mariage:marié,témoin,traiteur,photographe,DJ,invité surprise
+Camping:campeur,animateur,gérant,cycliste,randonneur,enfant
+Zoo:soigneur,vétérinaire,visiteur,photographe,vendeur de ballons,directeur
+Château fort:roi,chevalier,cuisinier,bouffon,garde,archer
+Bateau pirate:capitaine,mousse,prisonnier,canonnier,cuisinier,vigie
+Cinéma:projectionniste,spectateur,vendeur de pop-corn,ouvreur,critique,couple
+Stade:arbitre,joueur,supporter,entraîneur,commentateur,stadier
+Gare:contrôleur,voyageur,conducteur,musicien,agent d'entretien,vendeur de journaux
+Salle de sport:coach,boxeur,débutant,agent d'accueil,culturiste,danseur
+Boîte de nuit:DJ,videur,barman,danseur,client,agent du vestiaire
+Ferme:fermier,vétérinaire,cueilleur,enfant,facteur,acheteur
+Bibliothèque:bibliothécaire,étudiant,écrivain,lecteur,enfant,agent d'entretien
+Commissariat:inspecteur,suspect,témoin,avocat,stagiaire,plaignant
+Parc d'attractions:mascotte,visiteur,technicien,vendeur de churros,enfant perdu,caissier`.split('\n').map(l => { const [nom, r] = l.split(':'); return { nom, roles: r.split(',') }; });
+
+const TABOUS = `Plage:sable,mer,vacances,soleil,serviette
+Pizza:Italie,fromage,four,tomate,part
+Chat:chien,miauler,griffes,moustaches,souris
+Anniversaire:gâteau,bougies,cadeau,âge,fête
+Neige:blanc,hiver,froid,ski,bonhomme
+Avion:voler,pilote,aéroport,ciel,ailes
+Téléphone:appeler,écran,portable,numéro,sonner
+Piscine:nager,eau,plonger,maillot,bain
+Dentiste:dents,carie,bouche,docteur,mal
+Vampire:sang,Dracula,dents,nuit,ail
+Café:tasse,matin,noir,boire,expresso
+Pluie:eau,parapluie,nuage,mouillé,tomber
+École:élève,professeur,classe,apprendre,cour
+Football:ballon,but,équipe,pied,match
+Mariage:robe,bague,église,couple,époux
+Réveil:matin,sonner,heure,dormir,lit
+Pirate:bateau,trésor,mer,crochet,perroquet
+Chocolat:cacao,noir,lait,tablette,sucré
+Lune:nuit,ciel,astronaute,étoile,ronde
+Lunettes:yeux,voir,verres,nez,soleil
+Coiffeur:cheveux,couper,ciseaux,salon,tête
+Fantôme:drap,mort,blanc,peur,hanter
+Escargot:lent,coquille,bave,manger,jardin
+Banane:jaune,fruit,singe,peau,éplucher
+Ascenseur:monter,étage,escalier,bouton,immeuble
+Guitare:cordes,musique,jouer,instrument,rock
+Médecin:malade,hôpital,soigner,ordonnance,docteur
+Camping:tente,vacances,caravane,nature,dormir
+Noël:sapin,cadeau,père,décembre,renne
+Éléphant:trompe,gros,Afrique,gris,défenses
+Parachute:sauter,avion,tomber,ciel,ouvrir
+Fromage:lait,camembert,manger,vache,odeur
+Volcan:lave,éruption,montagne,chaud,feu
+Cinéma:film,écran,pop-corn,salle,acteur
+Vélo:pédales,roue,guidon,casque,rouler
+Bibliothèque:livre,lire,silence,étagère,emprunter
+Moustique:piquer,insecte,été,sang,bouton
+Prison:barreaux,voleur,cellule,enfermer,gardien
+Clown:cirque,nez,rouge,rire,maquillage
+Tatouage:peau,encre,aiguille,dessin,permanent
+Embouteillage:voiture,route,attendre,bouchon,klaxon
+Karaoké:chanter,micro,paroles,musique,écran
+Sieste:dormir,après-midi,repos,lit,fatigué
+Dragon:feu,ailes,écailles,chevalier,cracher
+Loterie:gagner,argent,numéros,ticket,chance
+Yoga:posture,tapis,détente,respirer,souplesse
+Magicien:tour,chapeau,lapin,baguette,cartes
+Boulangerie:pain,croissant,baguette,farine,acheter
+Araignée:toile,pattes,peur,insecte,huit
+Déménagement:cartons,maison,camion,changer,meubles
+Examen:école,note,réviser,question,bac
+Miroir:reflet,regarder,verre,salle de bain,image
+Requin:mer,dents,aileron,poisson,danger
+Barbecue:viande,grill,été,saucisse,charbon
+Selfie:photo,téléphone,soi,perche,portrait
+Sorcière:balai,chapeau,magie,potion,nez
+Cactus:piquer,désert,plante,épines,vert
+Ambulance:hôpital,urgence,sirène,blessé,véhicule
+Pyramide:Égypte,pharaon,triangle,momie,désert
+Tennis:raquette,balle,filet,court,service
+Pompier:feu,camion,échelle,rouge,sirène
+Orage:éclair,foudre,tonnerre,pluie,ciel
+Valise:voyage,vêtements,roulettes,bagage,avion
+Sushi:Japon,riz,poisson,baguettes,cru
+Robot:machine,métal,intelligence,humain,programmer
+Croissant:beurre,matin,boulangerie,lune,viennoiserie
+Kangourou:Australie,sauter,poche,animal,boxe
+Jalousie:couple,envie,amour,tromper,sentiment
+Mot de passe:secret,ordinateur,code,compte,oublier
+Ronfler:dormir,bruit,nuit,nez,lit
+Grève:travail,manifestation,train,syndicat,arrêter
+Horoscope:signe,étoiles,astrologie,avenir,lion
+Licorne:cheval,corne,arc-en-ciel,magique,rose
+Raclette:fromage,fondre,pommes de terre,hiver,charcuterie`.split('\n').map(l => { const [mot, t] = l.split(':'); return { mot, tabous: t.split(',') }; });
+
+const DEVINE = {
+  Animaux: 'Girafe,Pingouin,Crocodile,Kangourou,Escargot,Gorille,Flamant rose,Requin,Coq,Serpent,Éléphant,Crabe,Chauve-souris,Paresseux,Autruche,Hérisson,Pieuvre,Lapin,Cheval,Moustique,Tortue,Lion,Canard,Écureuil,Panda,Chameau',
+  Métiers: 'Pompier,Boulanger,Dentiste,Pilote,Coiffeur,Chirurgien,Facteur,Professeur,Clown,Policier,Jardinier,Astronaute,Cuisinier,Plombier,Photographe,Chef d’orchestre,Mannequin,Boxeur,Juge,Danseur,Vétérinaire,Pêcheur,Maçon,Magicien,Serveur,Caissier',
+  Actions: 'Se brosser les dents,Conduire,Faire du ski,Nager,Éternuer,Jouer de la batterie,Passer l’aspirateur,Changer une couche,Prendre un selfie,Faire une crêpe,Pêcher,Se maquiller,Escalader,Faire du yoga,Ronfler,Promener un chien,Tondre la pelouse,Planter une tente,Se raser,Jongler,Repasser,Boxer,Monter à cheval,Enfiler un jean trop petit,Chercher ses clés,Rater son bus',
+  Personnages: 'Père Noël,Cendrillon,Robin des Bois,Dracula,Pinocchio,Zorro,Le Petit Chaperon rouge,Sherlock Holmes,Napoléon,Cléopâtre,Peter Pan,Tarzan,Merlin,Frankenstein,Jules César,Blanche-Neige,Une momie,Le Chat botté,D’Artagnan,Aladin,Jeanne d’Arc,Barbe Bleue,Le Petit Prince,Léonard de Vinci,Un zombie,La Belle au bois dormant',
+  Objets: 'Parapluie,Aspirateur,Brosse à dents,Tire-bouchon,Trottinette,Lampe de poche,Ciseaux,Réveil,Machine à laver,Tondeuse,Guitare,Échelle,Grille-pain,Valise,Sèche-cheveux,Télécommande,Boomerang,Jumelles,Arrosoir,Skateboard,Marteau,Perceuse,Oreiller,Bouée,Trampoline,Fer à repasser',
+  Cuisine: 'Spaghettis,Fondue,Pastèque,Hamburger,Crêpe,Sushi,Œuf dur,Barbe à papa,Pop-corn,Artichaut,Raclette,Glace,Croissant,Couscous,Banane,Huître,Kebab,Maïs,Piment,Noix de coco,Soupe,Frites,Citron,Gaufre,Camembert,Mayonnaise',
+};
+for (const c in DEVINE) DEVINE[c] = DEVINE[c].split(',');
+
+const SYLLABES = 'PLA,TRO,MEN,CHA,GRI,PAR,TION,BRE,COU,MIN,FLE,RAN,TOU,VER,SAL,PRE,BLA,CRO,DRA,FOR,GAR,LAN,MAR,NOU,POI,QUE,REN,SER,TRI,VOI,CAN,DOU,FRI,GLA,PLU,MON,PEN,TER,BOU,CLA,ETT,ILL,OIR,EUR,AGE,ISS,ARD,ELL,ORT,ANC'.split(',');
+
+const THEMES = `un fruit
+un légume
+un pays d'Europe
+une capitale
+une marque de voiture
+un sport avec un ballon
+un animal de la ferme
+un animal marin
+un instrument de musique
+une chose qu'on trouve dans une salle de bain
+une chose qu'on emporte à la plage
+un métier en uniforme
+un fromage
+un dessert
+une boisson
+un dessin animé
+un super-héros
+une couleur
+une partie du corps
+un vêtement
+une ville de France
+un outil de bricolage
+une fleur
+un oiseau
+une chose ronde
+une chose qui fait du bruit
+une excuse pour arriver en retard
+un ingrédient de pizza
+un jeu de société
+une chose qu'on perd souvent
+un film d'horreur
+un prénom qui commence par M
+une danse
+un meuble
+une chose rouge
+un moyen de transport
+un parfum de glace
+une chose qu'on trouve dans un sac
+un personnage de conte
+une chose froide`.split('\n');
+
+const BAC = "Prénom,Pays,Ville,Animal,Fruit ou légume,Métier,Objet,Sport,Marque,Film ou série,Célébrité,Vêtement,Plat,Couleur,Instrument de musique,Partie du corps,Excuse bidon,Insulte de pirate".split(',');
+const LETTRES_BAC = [...'ABCDEFGHIJLMNOPRSTV'];
+
+if (typeof module !== 'undefined') module.exports = { LIEUX, TABOUS, DEVINE, SYLLABES, THEMES, BAC, LETTRES_BAC };
+</script>
+<script>
+// Outils communs à tous les jeux, et accueil.
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// Sans stockage (navigation privée), le jeu marche mais ne reprend pas après un rechargement.
+const garder = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch {} };
+const relire = cle => { try { return JSON.parse(localStorage.getItem(cle)); } catch { return null; } };
+
+const actions = {};  // data-a="nom" sur un bouton ou un formulaire → actions.nom(data-v, bouton)
+const REGLAGES = {}; // écran de réglages de chaque jeu
+let jeuActuel = '';
+let rafraichir = () => {}; // redessine l'écran de réglages affiché
+
+function afficher(html, classe = '') {
+  const focus = document.activeElement?.id, titre = $('app').querySelector('h1')?.textContent;
+  $('app').className = classe;
+  $('app').innerHTML = html;
+  if (focus) $(focus)?.focus({ preventScroll: true });
+  if ($('app').querySelector('h1')?.textContent !== titre) scrollTo(0, 0);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-a]');
+  if (b) actions[b.dataset.a](b.dataset.v, b);
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  actions[e.target.dataset.a]();
+});
+
+/* ---------- Thème et écran allumé ---------- */
+
+let verrou = null;
+const veille = async () => {
+  if (jeuActuel && document.visibilityState === 'visible') try { verrou = await navigator.wakeLock?.request('screen'); } catch {}
+};
+document.addEventListener('visibilitychange', veille);
+
+function theme(jeu) {
+  oublier();
+  try { if (jeu && !history.state?.jeu) history.pushState({ jeu }, ''); } catch {}
+  jeuActuel = jeu;
+  document.body.dataset.jeu = jeu;
+  document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--fond').trim();
+  verrou?.release().catch(() => {});
+  verrou = null;
+  veille();
+}
+
+/* ---------- Son, voix, chrono ---------- */
+
+let audio;
+function bip(freq = 880, duree = .12, type = 'square') {
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+    o.type = type; o.frequency.value = freq;
+    v.gain.setValueAtTime(.15, t); v.gain.exponentialRampToValueAtTime(.001, t + duree);
+    o.connect(v).connect(audio.destination);
+    o.start(t); o.stop(t + duree);
+  } catch {}
+}
+
+function dire(texte) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texte);
+    u.lang = 'fr-FR'; u.rate = .92;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+
+const duree = s => s < 60 ? String(s) : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+// Fait vivre l'élément #chrono jusqu'à l'instant `fin`. S'arrête seul si l'écran change.
+let horloge, dodo;
+function chrono(fin, auBout, auTic = s => { if (s && s <= 5) bip(660); }) {
+  clearInterval(horloge);
+  const pas = () => {
+    const el = $('chrono');
+    if (!el) return clearInterval(horloge);
+    const s = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+    if (el.textContent !== duree(s)) { el.textContent = duree(s); auTic(s); }
+    if (!s) { clearInterval(horloge); auBout(); }
+  };
+  horloge = setInterval(pas, 200);
+  pas();
+}
+
+/* ---------- Morceaux d'écran ---------- */
+
+const retour = `<div class="haut"><button class="lien" data-a="accueil">← Jeux</button></div>`;
+
+/* Pendant une partie : revenir d'un coup en arrière, ou tout arrêter. */
+const PARTIES = {}; // jeu → { lire, ecrire, dessiner }
+let pile = [], dernier = null;
+const oublier = () => { pile = []; dernier = null; };
+
+// Appelé à chaque affichage : retient l'état précédent quand la partie a vraiment avancé.
+function noter(g) {
+  const cle = JSON.stringify({ ...g, sel: 0, vu: 0, fin: 0 });
+  // On ne remonte jamais vers une carte secrète, un choix de la nuit ou une partie finie.
+  const secret = p => ['passe', 'dort', 'compte'].includes(p);
+  if (g.phase === 'fin' || secret(g.phase) && g.phase !== 'passe' || secret(dernier?.phase) && dernier.phase !== g.phase) oublier();
+  else if (dernier && dernier.cle !== cle) pile.push({ etat: dernier.etat, a: Date.now() });
+  dernier = { cle, phase: g.phase, etat: JSON.stringify(g) };
+}
+actions.annuler = () => {
+  const p = pile.pop();
+  if (!p) return;
+  const g = JSON.parse(p.etat);
+  g.sel = null; g.vu = false;
+  // Le chrono reprend là où il en était, avec au moins 10 secondes.
+  if (g.fin) g.fin = Date.now() + Math.max(10000, g.fin - p.a);
+  dernier = null;
+  PARTIES[jeuActuel].ecrire(g);
+  PARTIES[jeuActuel].dessiner();
+};
+
+const enCours = () => `<div class="haut"><button class="lien" id="annuler" data-a="annuler" ${pile.length ? '' : 'disabled'}>← Retour</button><button class="lien" data-a="pause">Arrêter</button></div>`;
+
+let pauseA = 0;
+function ouvrirPause(boutons, titre = 'Partie en pause') {
+  $('pause').innerHTML = `<h1>${titre}</h1>${boutons}<button class="or" data-a="reprendre" autofocus>Reprendre la partie</button>`;
+  $('pause').showModal();
+}
+actions.pause = () => {
+  pauseA = Date.now();
+  clearInterval(horloge); clearTimeout(dodo);
+  try { speechSynthesis.cancel(); } catch {}
+  ouvrirPause('<button data-a="arreter">Arrêter et revenir aux réglages</button><button data-a="arreter" data-v="jeux">Arrêter et choisir un autre jeu</button>');
+};
+actions.reprendre = () => {
+  $('pause').close();
+  if (!pauseA) return; // au poker, la table continue sans nous
+  const p = PARTIES[jeuActuel], g = p.lire();
+  if (g.fin) g.fin += Date.now() - pauseA;
+  pauseA = 0;
+  p.dessiner();
+};
+actions.arreter = ou => {
+  $('pause').close();
+  pauseA = 0;
+  oublier();
+  REGLAGES[jeuActuel]();
+  if (ou) actions.accueil();
+};
+actions.reglagesJeu = () => { oublier(); REGLAGES[jeuActuel](); };
+// Échap ou le geste retour du téléphone ferment la pause en reprenant la partie.
+$('pause').addEventListener('cancel', e => { e.preventDefault(); actions.reprendre(); });
+
+// Le bouton retour du téléphone ramène à la liste des jeux au lieu de quitter la page.
+addEventListener('popstate', () => {
+  if ($('pause').open) actions.reprendre();
+  if (jeuActuel) actions.accueil();
+});
+
+// Les prénoms servent à tous les jeux.
+let noms = relire('noms') || ['', '', '', ''];
+const participants = max => prenoms(noms.slice(0, max));
+
+function listeNoms(min, max) {
+  while (noms.length < min) noms.push('');
+  garder('noms', noms);
+  return `<div class="liste">${noms.slice(0, max).map((n, i) => `<div class="ligne">
+      <input id="nom${i}" data-nom="${i}" value="${esc(n)}" maxlength="14" placeholder="Joueur ${i + 1}" aria-label="Prénom du joueur ${i + 1}" autocomplete="off">
+      <button data-a="retirer" data-v="${i}" aria-label="Retirer le joueur ${i + 1}" ${noms.length <= min ? 'disabled' : ''}>✕</button></div>`).join('')}
+      <button class="lien" data-a="ajouter" ${noms.length >= max ? 'disabled' : ''}>+ Ajouter un joueur</button></div>`;
+}
+document.addEventListener('input', e => {
+  if (e.target.dataset.nom) { noms[e.target.dataset.nom] = e.target.value; garder('noms', noms); }
+});
+actions.ajouter = () => { noms.push(''); rafraichir(); $(`nom${noms.length - 1}`).focus(); };
+actions.retirer = i => { noms.splice(i, 1); rafraichir(); };
+
+/* ---------- Accueil ---------- */
+
+const DESSINS = {
+  undercover: '<path d="M24 104c0-24 14-34 36-34s36 10 36 34z" fill="#101a22"/><ellipse cx="60" cy="50" rx="18" ry="22" fill="#f0f4f3"/><path d="M40 47q20-9 40 0v7q-10 8-20 1-10 7-20-1z" fill="#101a22"/><circle cx="52" cy="50" r="3" fill="#f0f4f3"/><circle cx="68" cy="50" r="3" fill="#f0f4f3"/><path d="M43 32l4-24q13 6 26 0l4 24z" fill="#101a22"/><path d="M43 27h34l1 6H42z" fill="#ff6257"/><ellipse cx="60" cy="34" rx="34" ry="5" fill="#101a22"/>',
+  poker: '<g transform="rotate(-14 60 90)"><rect x="28" y="16" width="48" height="68" rx="6" fill="#d9c9b0"/><path d="M52 64c-19-13-16-26-7-26 4 0 6 3 7 6 1-3 3-6 7-6 9 0 12 13-7 26z" fill="#a5162c"/></g><g transform="rotate(12 60 90)"><rect x="46" y="14" width="48" height="68" rx="6" fill="#f6eedd"/><path d="M70 32c19 14 17 26 8 26-3 0-5-2-6-4l3 10H65l3-10c-1 2-3 4-6 4-9 0-11-12 8-26z" fill="#1d0910"/></g><ellipse cx="60" cy="96" rx="22" ry="7" fill="#1d0910"/><ellipse cx="60" cy="90" rx="22" ry="7" fill="#dcb466"/><ellipse cx="60" cy="90" rx="12" ry="3.5" fill="#1d0910"/>',
+  loup: '<circle cx="60" cy="52" r="46" fill="#efecff"/><path d="M28 104c0-26 4-40 10-50l-4-36 18 16h16l18-16-4 36c6 10 10 24 10 50z" fill="#130f2c"/><path d="M42 54l12 5-9 4zM78 54l-12 5 9 4z" fill="#ffd9a0"/><path d="M52 76h16l-8 9z" fill="#efecff"/><path d="M50 90l4 7 3-7 3 7 3-7 3 7 4-7" fill="none" stroke="#efecff" stroke-width="2"/>',
+  espion: '<rect x="18" y="36" width="84" height="58" rx="8" fill="#06302f"/><path d="M46 36v-9q0-7 7-7h14q7 0 7 7v9" fill="none" stroke="#06302f" stroke-width="7"/><path d="M18 60h84" stroke="#0f6660" stroke-width="3"/><circle cx="64" cy="62" r="20" fill="#ecfaf6" stroke="#ffa588" stroke-width="6"/><path d="M79 77l17 18" stroke="#ffa588" stroke-width="9" stroke-linecap="round"/><text x="64" y="72" text-anchor="middle" font-size="28" font-weight="700" fill="#06302f">?</text>',
+  tabou: '<path d="M14 14h92a8 8 0 018 8v46a8 8 0 01-8 8H58L38 98V76H14a8 8 0 01-8-8V22a8 8 0 018-8z" fill="#201a08"/><path d="M34 45q26-24 52 0-26 26-52 0z" fill="#ffd23f"/><path d="M34 45h52" stroke="#201a08" stroke-width="3"/><path d="M36 25l48 40M84 25L36 65" stroke="#e0052a" stroke-width="9" stroke-linecap="round"/>',
+  devine: '<path d="M22 104c0-20 14-28 38-28s38 8 38 28z" fill="#ffe45c"/><circle cx="60" cy="56" r="28" fill="#fff"/><circle cx="50" cy="60" r="3.5" fill="#122e80"/><circle cx="70" cy="60" r="3.5" fill="#122e80"/><path d="M50 70q10 9 20 0" fill="none" stroke="#122e80" stroke-width="3" stroke-linecap="round"/><rect x="26" y="14" width="68" height="34" rx="6" fill="#122e80"/><rect x="31" y="19" width="58" height="24" rx="2" fill="#ffe45c"/><text x="60" y="38" text-anchor="middle" font-size="19" font-weight="700" fill="#122e80">LION</text>',
+  bombe: '<circle cx="54" cy="66" r="36" fill="#200d02"/><path d="M34 52q6-14 20-16" stroke="#ffb884" stroke-width="5" fill="none" stroke-linecap="round"/><rect x="68" y="26" width="18" height="16" rx="3" transform="rotate(38 77 34)" fill="#200d02"/><path d="M82 28q10-14 20-6" fill="none" stroke="#200d02" stroke-width="4"/><path d="M104 6l3 10 10 1-8 7 3 10-9-6-9 5 4-10-7-7 10-1z" fill="#fff0b8"/>',
+  bac: '<rect x="22" y="8" width="70" height="90" rx="4" fill="#d5e0f6"/><path d="M34 8v90" stroke="#c91f45" stroke-width="2"/><path d="M40 52h44M40 64h44M40 76h30" stroke="#93a7da" stroke-width="3"/><text x="62" y="42" text-anchor="middle" font-size="34" font-weight="700" fill="#c91f45">B</text><path d="M70 92l32-44 9 7-32 44-12 5z" fill="#1b2c66"/><path d="M70 92l9 7-12 5z" fill="#fbfcff" stroke="#1b2c66"/>',
+};
+const JEUX = [
+  ['undercover', 'Undercover', '3 à 12 joueurs'], ['poker', 'Poker', '2 à 8 téléphones'],
+  ['loup', 'Loup-Garou', '6 à 18 joueurs'], ['espion', 'Espion', '3 à 12 joueurs'],
+  ['tabou', 'Mot interdit', '2 à 4 équipes'], ['devine', 'Devine-tête', 'Dès 2 joueurs'],
+  ['bombe', 'La Bombe', '3 à 12 joueurs'], ['bac', 'Petit Bac', '2 à 12 joueurs'],
+];
+
+function accueil() {
+  theme('');
+  try { speechSynthesis.cancel(); } catch {}
+  afficher(`<h1 style="margin-top:20px">À quoi on joue ce soir ?</h1>
+    <div class="tuiles">${JEUX.map(([j, nom, qui]) => `<button class="tuile" data-jeu="${j}" data-a="${j}"><svg viewBox="0 0 120 104" aria-hidden="true">${DESSINS[j]}</svg><b>${nom}</b><span>${qui}</span></button>`).join('')}</div>`);
+}
+actions.accueil = accueil;
+</script>
+<script>
+/* ---------- Undercover ---------- */
+
+const U = relire('undercover') || { under: 1, white: 0, scores: {}, vus: [], jeu: null };
+const ROLES = { civil: 'Civil', under: 'Undercover', white: 'Mister White' };
+const POINTS = { civil: 2, white: 6, under: 10 };
+
+actions.undercover = () => {
+  theme('undercover');
+  if (U.jeu) U.jeu.vu = false; // un mot affiché ne réapparaît pas tout seul
+  U.jeu ? ecranJeu() : reglages();
+};
+
+function reglages() {
+  rafraichir = reglages;
+  U.jeu = null;
+  const liste = listeNoms(3, 12), max = maxIntrus(Math.min(noms.length, 12));
+  if (U.under + U.white > max) { U.white = Math.min(U.white, max); U.under = max - U.white; }
+  garder('undercover', U);
+  const total = U.under + U.white;
+  const pas = (cle, nom) => `<div class="ligne"><span>${nom}</span><div class="pas">
+    <button id="${cle}-" data-a="moins" data-v="${cle}" aria-label="Moins de ${nom}" ${!U[cle] || total === 1 ? 'disabled' : ''}>−</button>
+    <output>${U[cle]}</output>
+    <button id="${cle}+" data-a="plus" data-v="${cle}" aria-label="Plus de ${nom}" ${total >= max ? 'disabled' : ''}>+</button></div></div>`;
+  afficher(`${retour}
+    <h1>Undercover</h1>
+    <p class="doux">Chacun reçoit un mot secret. Les Undercover ont un mot proche, sans le savoir. Mister White n'en a pas. Décrivez, puis démasquez-les.</p>
+    ${liste}
+    <div class="liste">${pas('under', 'Undercover')}${pas('white', 'Mister White')}</div>
+    <div class="bas"><button class="or" data-a="lancer">Distribuer les mots</button></div>`);
+}
+
+REGLAGES.undercover = reglages;
+PARTIES.undercover = { lire: () => U.jeu, ecrire: g => { U.jeu = g; }, dessiner: () => ecranJeu() };
+actions.plus = cle => { U[cle]++; reglages(); };
+actions.moins = cle => { U[cle]--; reglages(); };
+
+actions.lancer = () => {
+  let libres = PAIRES.map((_, i) => i).filter(i => !U.vus.includes(i));
+  if (!libres.length) { U.vus = []; libres = PAIRES.map((_, i) => i); }
+  const n = melanger(libres)[0];
+  U.vus.push(n);
+  U.jeu = { joueurs: distribuer(participants(12), U.under, U.white, PAIRES[n]), phase: 'passe', i: 0, vu: false, revoir: false, ordre: [], sel: null, gagnant: null };
+  ecranJeu();
+};
+
+function ecranJeu() {
+  garder('undercover', U);
+  noter(U.jeu);
+  ({ passe: ecranPasse, tour: ecranTour, elimine: ecranElimine, devine: ecranDevine, fin: ecranFin })[U.jeu.phase]();
+}
+
+function ecranPasse() {
+  const g = U.jeu, j = g.joueurs[g.i];
+  const mot = j.mot ? `<span>Ton mot</span><b>${esc(j.mot)}</b>` : `<b>Mister White</b><span>Tu n'as pas de mot. Écoute les autres et fais semblant.</span>`;
+  afficher(`${enCours()}
+    <div class="plein centre">
+      <h1>${g.vu ? esc(j.nom) : `Passe le téléphone à ${esc(j.nom)}`}</h1>
+      ${g.vu ? `<div class="secret">${mot}</div>` : `<div class="secret dos"></div>`}
+    </div>
+    <div class="bas"><button id="ok" class="or" data-a="${g.vu ? 'cacher' : 'voir'}">${g.vu ? 'Cacher mon mot' : `Je suis ${esc(j.nom)}, voir mon mot`}</button></div>`);
+}
+actions.voir = () => { U.jeu.vu = true; ecranPasse(); };
+actions.cacher = () => {
+  const g = U.jeu;
+  g.vu = false;
+  if (g.revoir) { g.revoir = false; g.phase = 'tour'; }
+  else if (++g.i === g.joueurs.length) return nouveauTour();
+  ecranJeu();
+};
+
+function nouveauTour() {
+  Object.assign(U.jeu, { phase: 'tour', ordre: ordreDeParole(U.jeu.joueurs), sel: null });
+  ecranJeu();
+}
+actions.egalite = nouveauTour;
+
+function ecranTour() {
+  const g = U.jeu, sel = g.sel === null ? null : g.joueurs[g.sel];
+  afficher(`${enCours()}
+    <h1>Décrivez votre mot, puis votez</h1>
+    <p class="doux">Un indice chacun, dans cet ordre. Touchez ensuite le joueur que vous éliminez.</p>
+    <ol class="liste">${g.ordre.map(i => `<li><button id="j${i}" class="rang" data-a="choisir" data-v="${i}" aria-pressed="${g.sel === i}">${esc(g.joueurs[i].nom)}</button></li>`).join('')}
+    ${g.joueurs.filter(j => !j.vivant).map(j => `<li class="rang"><span class="mort">${esc(j.nom)}</span><span class="doux">${ROLES[j.role]}</span></li>`).join('')}</ol>
+    <div class="bas">
+      ${sel ? `<button data-a="revoir">Revoir le mot de ${esc(sel.nom)}</button>` : `<button data-a="egalite">Égalité, on refait un tour</button>`}
+      <button class="or" data-a="eliminer" ${sel ? '' : 'disabled'}>${sel ? `Éliminer ${esc(sel.nom)}` : 'Éliminer'}</button></div>`);
+}
+actions.choisir = i => { U.jeu.sel = U.jeu.sel === +i ? null : +i; ecranJeu(); };
+actions.revoir = () => { Object.assign(U.jeu, { i: U.jeu.sel, revoir: true, vu: false, phase: 'passe' }); ecranJeu(); };
+actions.eliminer = () => { U.jeu.joueurs[U.jeu.sel].vivant = false; U.jeu.phase = 'elimine'; ecranJeu(); };
+
+function ecranElimine() {
+  const j = U.jeu.joueurs[U.jeu.sel];
+  afficher(`${enCours()}
+    <div class="plein centre"><h1>${esc(j.nom)} est éliminé·e</h1><div class="secret"><span>Son rôle</span><b>${ROLES[j.role]}</b></div></div>
+    <div class="bas"><button class="or" data-a="apres">${j.role === 'white' ? 'Tenter de deviner le mot' : 'Continuer'}</button></div>`);
+}
+actions.apres = () => {
+  if (U.jeu.joueurs[U.jeu.sel].role === 'white') { U.jeu.phase = 'devine'; return ecranJeu(); }
+  verifierFin();
+};
+
+function verifierFin() {
+  const v = gagnantUndercover(U.jeu.joueurs);
+  v ? finir(v === 'civil' ? ['civil'] : ['under', 'white']) : nouveauTour();
+}
+
+function ecranDevine() {
+  afficher(`${enCours()}
+    <form class="plein" data-a="deviner" style="align-items:stretch">
+      <h1>${esc(U.jeu.joueurs[U.jeu.sel].nom)}, quel est le mot des civils ?</h1>
+      <p class="doux">Un seul essai. Si c'est le bon, Mister White gagne la partie.</p>
+      <input id="essai" autocomplete="off" aria-label="Le mot des civils" required>
+      <button class="or">Valider mon mot</button></form>`);
+  $('essai').focus();
+}
+actions.deviner = () => {
+  const civil = U.jeu.joueurs.find(j => j.role === 'civil').mot;
+  memeMot($('essai').value, civil) ? finir(['white'], U.jeu.sel) : verifierFin();
+};
+
+// seul : numéro du Mister White qui a trouvé le mot, sinon toute l'équipe marque.
+function finir(roles, seul = null) {
+  const g = U.jeu;
+  g.phase = 'fin';
+  g.gagnant = roles;
+  g.joueurs.forEach((j, i) => {
+    j.gain = roles.includes(j.role) && (seul === null || seul === i) ? POINTS[j.role] : 0;
+    U.scores[j.nom] = (U.scores[j.nom] || 0) + j.gain;
+  });
+  ecranJeu();
+}
+
+function ecranFin() {
+  const g = U.jeu, mot = r => g.joueurs.find(j => j.role === r)?.mot;
+  const titre = g.gagnant.length > 1 ? 'Les intrus gagnent' : g.gagnant[0] === 'civil' ? 'Les civils gagnent' : 'Mister White a trouvé le mot';
+  const score = j => U.scores[j.nom];
+  afficher(`${retour}
+    <h1>${titre}</h1>
+    <p>Mot des civils : <b>${esc(mot('civil'))}</b>${mot('under') ? `<br>Mot des Undercover : <b>${esc(mot('under'))}</b>` : ''}</p>
+    <ul class="liste">${[...g.joueurs].sort((a, b) => score(b) - score(a)).map(j => `<li class="rang"><span>${esc(j.nom)}<br><span class="doux">${ROLES[j.role]}${j.gain ? `, +${j.gain}` : ''}</span></span><b>${score(j)} pts</b></li>`).join('')}</ul>
+    <div class="bas"><div class="ligne"><button data-a="reglagesJeu">Changer les joueurs</button><button data-a="zero">Scores à zéro</button></div>
+      <button class="or" data-a="lancer">Rejouer</button></div>`);
+}
+actions.zero = () => { U.scores = {}; U.jeu.joueurs.forEach(j => { U.scores[j.nom] = 0; j.gain = 0; }); ecranJeu(); };
+</script>
+<script>
+// Loup-Garou, Espion, Mot interdit, Devine-tête, La Bombe et Petit Bac.
+
+const E = Object.assign({
+  loup: { loups: 0, speciaux: ['voyante', 'sorciere', 'chasseur'], g: null },
+  espion: { minutes: 8, g: null },
+  tabou: { equipes: 2, secondes: 60, manches: 3, vus: [], g: null },
+  devine: { secondes: 60, g: null },
+  bombe: { g: null },
+  bac: { secondes: 120, cats: BAC.slice(0, 6), g: null },
+}, relire('soiree'));
+const ECRANS = {};
+const sauver = () => garder('soiree', E);
+
+function declarer(jeu, reglage, ecran) {
+  REGLAGES[jeu] = () => { rafraichir = REGLAGES[jeu]; E[jeu].g = null; reglage(E[jeu]); sauver(); };
+  ECRANS[jeu] = () => { sauver(); noter(E[jeu].g); ecran(E[jeu].g, E[jeu]); };
+  PARTIES[jeu] = { lire: () => E[jeu].g, ecrire: g => { E[jeu].g = g; }, dessiner: ECRANS[jeu] };
+  actions[jeu] = () => {
+    theme(jeu);
+    if (!E[jeu].g) return REGLAGES[jeu]();
+    E[jeu].g.vu = false; // un secret affiché ne réapparaît pas tout seul
+    ECRANS[jeu]();
+  };
+}
+const partie = () => E[jeuActuel].g;
+const aller = changements => { Object.assign(partie(), changements); ECRANS[jeuActuel](); };
+
+const regleur = (nom, cle, min, max, saut = 1, texte = v => v) => {
+  const v = E[jeuActuel][cle];
+  return `<div class="ligne"><span>${nom}</span><div class="pas">
+    <button id="${cle}-" data-a="regler" data-v="${cle}|${-saut}" aria-label="Moins, ${nom}" ${v <= min ? 'disabled' : ''}>−</button>
+    <output style="width:64px">${texte(v)}</output>
+    <button id="${cle}+" data-a="regler" data-v="${cle}|${saut}" aria-label="Plus, ${nom}" ${v >= max ? 'disabled' : ''}>+</button></div></div>`;
+};
+actions.regler = v => { const [cle, d] = v.split('|'); E[jeuActuel][cle] += +d; rafraichir(); };
+
+const bas = html => `<div class="bas">${html}</div>`;
+const principal = (texte, action, attr = '') => `<button class="or" data-a="${action}" ${attr}>${texte}</button>`;
+
+// Liste où l'on touche un joueur ; g.sel garde le choix.
+const choix = (joueurs, garde, sel) => `<div class="liste">${joueurs.map((j, i) => garde(j, i) ? `<button id="j${i}" class="rang" data-a="toucher" data-v="${i}" aria-pressed="${sel === i}">${esc(j.nom)}</button>` : '').join('')}</div>`;
+actions.toucher = i => aller({ sel: partie().sel === +i ? null : +i });
+
+// Chacun son tour regarde sa carte en secret.
+function passer(g, carte) {
+  const j = g.joueurs[g.i];
+  afficher(`${enCours()}
+    <div class="plein centre"><h1>${g.vu ? esc(j.nom) : `Passe le téléphone à ${esc(j.nom)}`}</h1>
+      ${g.vu ? `<div class="secret">${carte(j)}</div>` : '<div class="secret dos"></div>'}</div>
+    ${bas(principal(g.vu ? 'Cacher ma carte' : `Je suis ${esc(j.nom)}, voir ma carte`, g.vu ? 'cacherCarte' : 'voirCarte'))}`);
+}
+actions.voirCarte = () => aller({ vu: true });
+actions.cacherCarte = () => { const g = partie(); aller({ vu: false, i: g.i + 1, phase: g.i + 1 === g.joueurs.length ? 'pret' : 'passe' }); };
+
+/* ---------- Loup-Garou : le téléphone est posé au centre et fait le narrateur ---------- */
+
+const LOUP = {
+  loup: ['Loup-Garou', 'Chaque nuit, dévore un villageois avec ta meute.'],
+  voyante: ['Voyante', "Chaque nuit, découvre le rôle d'un joueur."],
+  sorciere: ['Sorcière', 'Une potion pour sauver, une pour tuer. Une seule fois chacune.'],
+  chasseur: ['Chasseur', 'Si tu meurs, tu emportes un joueur avec toi.'],
+  villageois: ['Villageois', 'Démasque les loups et fais voter le village.'],
+};
+const APPEL = { voyante: 'Voyante', loup: 'Loups-garous', sorciere: 'Sorcière' };
+const ORDRE_NUIT = ['voyante', 'loup', 'sorciere'];
+
+declarer('loup', e => {
+  const liste = listeNoms(6, 18), n = Math.min(noms.length, 18), max = Math.floor((n - 1) / 2);
+  // Le nombre conseillé suit le nombre de joueurs jusqu'à ce qu'on le règle à la main.
+  if (e.pour !== n) { e.pour = n; e.loups = loupsConseilles(n); }
+  afficher(`${retour}<h1>Loup-Garou</h1>
+    <p class="doux">Posez le téléphone au centre, son allumé : il appelle chaque rôle pendant la nuit. Les loups gagnent dès qu'ils sont aussi nombreux que les autres.</p>
+    ${liste}${regleur('Loups', 'loups', 1, max)}
+    <div class="puces">${['voyante', 'sorciere', 'chasseur'].map(r => `<button class="puce" id="p-${r}" data-a="roleLoup" data-v="${r}" aria-pressed="${e.speciaux.includes(r)}">${LOUP[r][0]}</button>`).join('')}</div>
+    ${bas(principal('Distribuer les rôles', 'lancerLoup'))}`);
+}, g => ({ passe: loupPasse, pret: loupSoir, dort: loupDort, appel: loupAppel, annonce: loupAnnonce, chasse: loupChasse, debat: loupDebat, fin: loupFin })[g.phase](g));
+
+actions.roleLoup = r => { const s = E.loup.speciaux; E.loup.speciaux = s.includes(r) ? s.filter(x => x !== r) : [...s, r]; rafraichir(); };
+actions.lancerLoup = () => {
+  E.loup.g = { joueurs: distribuerLoup(participants(18), E.loup.loups, E.loup.speciaux), phase: 'passe', i: 0, vu: false, nuit: 0, soin: true, poison: true, sel: null, tir: false };
+  ECRANS.loup();
+};
+const vivantAvec = (g, role) => g.joueurs.some(j => j.vivant && j.role === role);
+const loupPasse = g => passer(g, j => `<b>${LOUP[j.role][0]}</b><span>${LOUP[j.role][1]}</span>`);
+
+function loupSoir(g) {
+  afficher(`${enCours()}<div class="plein centre"><h1>Nuit ${g.nuit + 1}</h1><p class="doux">Posez le téléphone au centre. Tout le monde ferme les yeux et n'ouvre que quand son rôle est appelé.</p></div>
+    ${bas(principal('Commencer la nuit', 'nuit'))}`);
+}
+actions.nuit = () => {
+  const g = partie();
+  dire('La nuit tombe. Tout le monde ferme les yeux.');
+  aller({ phase: 'dort', nuit: g.nuit + 1, reste: ORDRE_NUIT.filter(r => vivantAvec(g, r)), victime: null, sauve: false, empoisonne: null, sel: null });
+};
+// Silence entre deux rôles, le temps que chacun referme les yeux.
+function loupDort() {
+  afficher(`${enCours()}<div class="plein centre" id="dort"><h1>Tout le monde dort</h1><p class="doux">Gardez les yeux fermés.</p></div>`);
+  clearTimeout(dodo);
+  dodo = setTimeout(() => {
+    if (!$('dort')) return;
+    const g = E.loup.g;
+    if (!g.reste.length) return loupMatin(g);
+    dire(`${APPEL[g.reste[0]]}, ${g.reste[0] === 'loup' ? 'réveillez-vous' : 'réveille-toi'}.`);
+    aller({ phase: 'appel', sel: null, vu: false });
+  }, 5500);
+}
+function loupAppel(g) {
+  const role = g.reste[0], sel = g.sel === null ? null : g.joueurs[g.sel];
+  if (role === 'voyante') return afficher(g.vu
+    ? `${enCours()}<div class="plein centre"><h1>${esc(sel.nom)}</h1><div class="secret"><b>${LOUP[sel.role][0]}</b></div></div>${bas(principal('Refermer les yeux', 'finAppel'))}`
+    : `${enCours()}<h1>Voyante, qui veux-tu démasquer ?</h1>${choix(g.joueurs, j => j.vivant && j.role !== 'voyante', g.sel)}${bas(principal('Voir son rôle', 'voirCarte', sel ? '' : 'disabled'))}`);
+  if (role === 'loup') return afficher(`${enCours()}<h1>Loups, qui dévorez-vous ?</h1>${choix(g.joueurs, j => j.vivant && j.role !== 'loup', g.sel)}
+    ${bas(principal(sel ? `Dévorer ${esc(sel.nom)}` : 'Dévorer', 'finAppel', sel ? '' : 'disabled'))}`);
+  afficher(`${enCours()}<h1>Sorcière, ${esc(g.joueurs[g.victime].nom)} va mourir</h1>
+    ${g.soin ? `<button class="puce" id="soin" data-a="soigner" aria-pressed="${g.sauve}">${g.sauve ? 'Potion de vie utilisée' : 'Utiliser la potion de vie'}</button>` : '<p class="doux">Tu as déjà utilisé ta potion de vie.</p>'}
+    ${g.poison ? `<p>Potion de mort : touche un joueur, ou personne.</p>${choix(g.joueurs, (j, i) => j.vivant && j.role !== 'sorciere' && i !== g.victime, g.sel)}` : '<p class="doux">Tu as déjà utilisé ta potion de mort.</p>'}
+    ${bas(principal(sel ? `Empoisonner ${esc(sel.nom)} et refermer les yeux` : 'Refermer les yeux', 'finAppel'))}`);
+}
+actions.soigner = () => aller({ sauve: !partie().sauve });
+actions.finAppel = () => {
+  const g = partie(), role = g.reste.shift();
+  if (role === 'loup') g.victime = g.sel;
+  if (role === 'sorciere') {
+    if (g.sauve) g.soin = false;
+    if (g.sel !== null) { g.empoisonne = g.sel; g.poison = false; }
+  }
+  dire(`${APPEL[role]}, ${role === 'loup' ? 'rendormez-vous' : 'rendors-toi'}.`);
+  aller({ phase: 'dort', sel: null, vu: false });
+};
+function loupMatin(g) {
+  dire('Le jour se lève. Tout le monde se réveille.');
+  mourir(g, [...new Set([g.sauve ? null : g.victime, g.empoisonne])].filter(i => i !== null), 'Le jour se lève', 'debat');
+}
+function mourir(g, morts, titre, ensuite) {
+  morts.forEach(i => g.joueurs[i].vivant = false);
+  aller({ phase: 'annonce', morts, titre, ensuite, sel: null });
+}
+function loupAnnonce(g) {
+  afficher(`${enCours()}<div class="plein centre"><h1>${g.titre}</h1>
+    ${g.morts.length ? g.morts.map(i => `<div class="fiche"><p>${esc(g.joueurs[i].nom)} est mort·e</p><p class="gros">${LOUP[g.joueurs[i].role][0]}</p></div>`).join('') : "<p>Personne n'est mort.</p>"}</div>
+    ${bas(principal('Continuer', 'apresMorts'))}`);
+}
+actions.apresMorts = () => {
+  const g = partie();
+  if (!g.tir && g.joueurs.some(j => j.role === 'chasseur' && !j.vivant)) return aller({ phase: 'chasse', tir: true });
+  const gagnant = gagnantLoup(g.joueurs);
+  aller(gagnant ? { phase: 'fin', gagnant } : { phase: g.ensuite });
+};
+function loupChasse(g) {
+  const sel = g.joueurs[g.sel];
+  afficher(`${enCours()}<h1>Chasseur, qui emportes-tu ?</h1>${choix(g.joueurs, j => j.vivant, g.sel)}${bas(principal(sel ? `Tirer sur ${esc(sel.nom)}` : 'Tirer', 'tirer', sel ? '' : 'disabled'))}`);
+}
+actions.tirer = () => { const g = partie(); mourir(g, [g.sel], 'Le chasseur a tiré', g.ensuite); };
+function loupDebat(g) {
+  const sel = g.joueurs[g.sel];
+  afficher(`${enCours()}<h1>Débattez, puis votez</h1><p class="doux">${g.joueurs.filter(j => j.vivant).length} joueurs en vie. Touchez celui que le village élimine.</p>
+    ${choix(g.joueurs, j => j.vivant, g.sel)}
+    ${bas(principal(sel ? `Éliminer ${esc(sel.nom)}` : "N'éliminer personne", 'voteLoup'))}`);
+}
+actions.voteLoup = () => { const g = partie(); mourir(g, g.sel === null ? [] : [g.sel], 'Le village a tranché', 'pret'); };
+function loupFin(g) {
+  afficher(`${retour}<h1>${{ loups: 'Les loups gagnent', village: 'Le village gagne', personne: 'Tout le monde est mort' }[g.gagnant]}</h1>
+    <ul class="liste">${g.joueurs.map(j => `<li class="rang"><span class="${j.vivant ? '' : 'mort'}">${esc(j.nom)}</span><span class="doux">${LOUP[j.role][0]}</span></li>`).join('')}</ul>
+    ${bas(`<button data-a="reglagesJeu">Changer les réglages</button>${principal('Rejouer', 'lancerLoup')}`)}`);
+}
+
+/* ---------- Espion ---------- */
+
+declarer('espion', () => {
+  afficher(`${retour}<h1>Espion</h1>
+    <p class="doux">Tout le monde connaît le lieu, sauf l'espion. Posez-vous des questions à tour de rôle : trop précis, il devine le lieu ; trop vague, on te soupçonne.</p>
+    ${listeNoms(3, 12)}${regleur('Durée', 'minutes', 3, 15, 1, v => `${v} min`)}
+    ${bas(principal('Distribuer les cartes', 'lancerEspion'))}`);
+}, (g, e) => {
+  const espion = g.joueurs.find(j => j.espion), sel = g.joueurs[g.sel];
+  if (g.phase === 'passe') return passer(g, j => j.espion ? "<b>Tu es l'espion</b><span>Devine le lieu sans te faire repérer.</span>" : `<span>Lieu</span><b>${esc(g.lieu)}</b><span>Ton rôle : ${esc(j.role)}</span>`);
+  if (g.phase === 'pret') return aller({ phase: 'questions', premier: melanger(g.joueurs)[0].nom, fin: Date.now() + e.minutes * 60000 });
+  if (g.phase === 'questions') {
+    afficher(`${enCours()}<div class="centre"><p class="geant" id="chrono" role="timer"></p><p>${esc(g.premier)} pose la première question.</p></div>
+      <details><summary>Les ${LIEUX.length} lieux possibles</summary><p class="doux">${LIEUX.map(l => l.nom).join(', ')}.</p></details>
+      ${bas(`<button data-a="phase" data-v="devine">L'espion devine le lieu</button>${principal("Accuser quelqu'un", 'phase', 'data-v="accuse"')}`)}`);
+    return chrono(g.fin, () => { bip(330, .8); aller({ phase: 'accuse', temps: true }); });
+  }
+  if (g.phase === 'accuse') return afficher(`${enCours()}<h1>${g.temps ? "C'est l'heure, votez" : 'Qui est l\'espion ?'}</h1><p class="doux">Mettez-vous d'accord, puis touchez l'accusé.</p>
+    ${choix(g.joueurs, () => true, g.sel)}${bas(`${g.temps ? '' : '<button data-a="phase" data-v="questions">Reprendre les questions</button>'}${principal(sel ? `Accuser ${esc(sel.nom)}` : 'Accuser', 'accuser', sel ? '' : 'disabled')}`)}`);
+  if (g.phase === 'devine') return afficher(`${enCours()}<h1>Espion, où êtes-vous ?</h1><p class="doux">Un seul essai. L'espion se dévoile et touche le lieu.</p>
+    <div class="puces">${LIEUX.map(l => `<button class="puce" data-a="lieu" data-v="${esc(l.nom)}">${esc(l.nom)}</button>`).join('')}</div>${bas('<button data-a="phase" data-v="questions">Reprendre les questions</button>')}`);
+  afficher(`${retour}<div class="plein centre"><h1>${g.gagne ? "L'espion gagne" : "L'espion est démasqué"}</h1>
+    <div class="fiche"><p>L'espion</p><p class="gros">${esc(espion.nom)}</p><ul><li>${esc(g.lieu)}</li></ul></div><p class="doux">${esc(g.detail)}</p></div>
+    ${bas(`<button data-a="reglagesJeu">Changer les réglages</button>${principal('Rejouer', 'lancerEspion')}`)}`);
+});
+actions.lancerEspion = () => {
+  const lieu = melanger(LIEUX.filter(l => l.nom !== E.espion.dernier))[0];
+  E.espion.dernier = lieu.nom;
+  E.espion.g = { joueurs: distribuerEspion(participants(12), lieu), lieu: lieu.nom, phase: 'passe', i: 0, vu: false, sel: null, temps: false };
+  ECRANS.espion();
+};
+actions.phase = phase => aller({ phase, sel: null });
+actions.accuser = () => { const g = partie(), j = g.joueurs[g.sel]; aller({ phase: 'fin', gagne: !j.espion, detail: j.espion ? 'Vous avez accusé la bonne personne.' : `Vous avez accusé ${j.nom} à tort.` }); };
+actions.lieu = nom => { const g = partie(); aller({ phase: 'fin', gagne: nom === g.lieu, detail: `Sa réponse : ${nom}.` }); };
+
+/* ---------- Mot interdit ---------- */
+
+const EQUIPES = ['Équipe rouge', 'Équipe bleue', 'Équipe verte', 'Équipe noire'];
+const scoresEquipes = g => `<ul class="liste">${g.scores.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s).map(({ s, i }) => `<li class="rang"><span>${EQUIPES[i]}</span><b>${s} pts</b></li>`).join('')}</ul>`;
+
+declarer('tabou', () => {
+  afficher(`${retour}<h1>Mot interdit</h1>
+    <p class="doux">Fais deviner le mot à ton équipe sans dire les cinq mots interdits, ni un mot de la même famille. Un adversaire surveille l'écran.</p>
+    ${regleur('Équipes', 'equipes', 2, 4)}${regleur('Temps', 'secondes', 30, 120, 15, v => `${v} s`)}${regleur('Manches', 'manches', 1, 10)}
+    ${bas(principal('Commencer', 'lancerTabou'))}`);
+}, (g, e) => {
+  const equipe = EQUIPES[g.tour % e.equipes], fini = g.tour + 1 >= e.equipes * e.manches;
+  if (g.phase === 'pret') return afficher(`${enCours()}<div class="plein centre"><h1>${equipe}, à vous</h1><p>Donnez le téléphone à celui qui fait deviner.</p></div><p class="centre doux">Manche ${Math.floor(g.tour / e.equipes) + 1} sur ${e.manches}</p>${bas(principal('Lancer le chrono', 'tourTabou'))}`);
+  if (g.phase === 'jeu') {
+    const c = TABOUS[g.carte], bons = g.liste.filter(x => x.ok > 0).length;
+    afficher(`${enCours()}<div class="haut"><span class="chrono" id="chrono" role="timer"></span><span>${bons} trouvé${bons > 1 ? 's' : ''}</span></div>
+      <div class="plein"><div class="fiche"><p class="gros"><b>${esc(c.mot)}</b></p><ul>${c.tabous.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div>
+      ${bas(`<div class="trois"><button data-a="carteTabou" data-v="-1">Interdit !</button><button data-a="carteTabou" data-v="0" ${g.passes ? '' : 'disabled'}>Passer (${g.passes})</button><button class="or" data-a="carteTabou" data-v="1">Trouvé</button></div>`)}`);
+    return chrono(g.fin, () => {
+      bip(220, .9, 'sawtooth');
+      g.gain = g.liste.reduce((s, x) => s + x.ok, 0);
+      g.scores[g.tour % e.equipes] += g.gain;
+      aller({ phase: 'bilan' });
+    });
+  }
+  if (g.phase === 'bilan') return afficher(`${enCours()}<h1>${equipe} : ${g.gain > 0 ? '+' : ''}${g.gain}</h1>
+    <ul class="liste">${g.liste.map(x => `<li class="rang"><span>${esc(x.mot)}</span><span class="doux">${{ 1: 'Trouvé', 0: 'Passé', '-1': 'Mot interdit dit' }[x.ok]}</span></li>`).join('')}</ul><p>Scores</p>${scoresEquipes(g)}
+    ${bas(principal(fini ? 'Voir le résultat' : 'Équipe suivante', 'suiteTabou'))}`);
+  const top = Math.max(...g.scores), premiers = g.scores.flatMap((s, i) => s === top ? [EQUIPES[i]] : []);
+  afficher(`${retour}<h1>${premiers.length > 1 ? 'Égalité' : `${premiers[0]} gagne`}</h1>${scoresEquipes(g)}
+    ${bas(`<button data-a="reglagesJeu">Changer les réglages</button>${principal('Rejouer', 'lancerTabou')}`)}`);
+});
+actions.lancerTabou = () => { E.tabou.g = { scores: Array(E.tabou.equipes).fill(0), tour: 0, phase: 'pret' }; ECRANS.tabou(); };
+function piocherTabou() {
+  const e = E.tabou;
+  if (e.vus.length >= TABOUS.length) e.vus = [];
+  const n = melanger(TABOUS.map((_, i) => i).filter(i => !e.vus.includes(i)))[0];
+  e.vus.push(n);
+  return n;
+}
+actions.tourTabou = () => { bip(); aller({ phase: 'jeu', liste: [], passes: 3, carte: piocherTabou(), fin: Date.now() + E.tabou.secondes * 1000 }); };
+actions.carteTabou = v => {
+  const g = partie(), ok = +v;
+  g.liste.push({ mot: TABOUS[g.carte].mot, ok });
+  bip(ok > 0 ? 990 : ok ? 180 : 440, ok < 0 ? .5 : .12);
+  aller({ passes: g.passes - (ok === 0), carte: piocherTabou() });
+};
+actions.suiteTabou = () => { const g = partie(), e = E.tabou, tour = g.tour + 1; aller(tour >= e.equipes * e.manches ? { phase: 'fin' } : { tour, phase: 'pret' }); };
+
+/* ---------- Devine-tête ---------- */
+
+declarer('devine', () => {
+  afficher(`${retour}<h1>Devine-tête</h1>
+    <p class="doux">Tiens le téléphone sur ton front, écran vers tes amis. Ils miment ou décrivent, tu devines. Un ami touche l'écran quand tu as trouvé.</p>
+    ${regleur('Temps', 'secondes', 30, 180, 30, v => `${v} s`)}
+    <p>Choisis un thème pour commencer</p>
+    <div class="liste">${Object.keys(DEVINE).map(c => `<button class="rang" data-a="lancerDevine" data-v="${c}">${c}</button>`).join('')}</div><p></p>`);
+}, (g, e) => {
+  if (g.phase === 'compte') {
+    afficher(`${enCours()}<div class="plein centre"><h1>Téléphone sur le front</h1><p class="geant" id="chrono"></p></div>`);
+    return chrono(g.fin, () => { bip(990, .4); aller({ phase: 'jeu', fin: Date.now() + e.secondes * 1000 }); }, s => { if (s) bip(); });
+  }
+  if (g.phase === 'jeu') {
+    afficher(`${enCours()}<button class="toucher" data-a="motDevine" data-v="1"><span class="chrono" id="chrono"></span><span class="geant">${esc(g.mots[g.k])}</span><span class="doux">Touchez ici quand c'est trouvé</span></button>
+      ${bas('<button data-a="motDevine" data-v="">Passer</button>')}`, 'large');
+    return chrono(g.fin, finDevine);
+  }
+  const bons = g.liste.filter(x => x.ok).length;
+  afficher(`${retour}<h1>${bons} mot${bons > 1 ? 's' : ''} trouvé${bons > 1 ? 's' : ''}</h1>
+    <ul class="liste">${g.liste.map(x => `<li class="rang"><span>${esc(x.mot)}</span><span class="doux">${x.ok ? 'Trouvé' : 'Passé'}</span></li>`).join('')}</ul>
+    ${bas(`<button data-a="reglagesJeu">Changer de thème</button>${principal('Joueur suivant', 'lancerDevine', `data-v="${g.cat}"`)}`)}`);
+});
+actions.lancerDevine = cat => {
+  const avant = E.devine.g, reste = avant?.cat === cat ? avant.mots.slice(avant.k + 1) : [];
+  // On finit la pile avant de remélanger, pour ne pas revoir les mêmes mots.
+  E.devine.g = { cat, mots: [...reste, ...melanger(DEVINE[cat].filter(m => !reste.includes(m)))], k: 0, liste: [], phase: 'compte', fin: Date.now() + 4000 };
+  ECRANS.devine();
+};
+function finDevine() { bip(220, .9, 'sawtooth'); aller({ phase: 'fin' }); }
+actions.motDevine = ok => {
+  const g = partie();
+  g.liste.push({ mot: g.mots[g.k], ok: !!ok });
+  bip(ok ? 990 : 330);
+  g.k + 1 < g.mots.length ? aller({ k: g.k + 1 }) : finDevine();
+};
+
+/* ---------- La Bombe ---------- */
+
+const sujetBombe = () => Math.random() < .5
+  ? { intro: 'Cite', texte: melanger(THEMES)[0], petit: true }
+  : { intro: 'Un mot qui contient', texte: melanger(SYLLABES)[0], regle: melanger(["n'importe où", 'mais pas au début', 'mais pas à la fin'])[0] };
+const coeurs = n => `<span aria-label="${n} vie${n > 1 ? 's' : ''}">${'●'.repeat(n)}${'○'.repeat(3 - n)}</span>`;
+
+declarer('bombe', () => {
+  afficher(`${retour}<h1>La Bombe</h1>
+    <p class="doux">Trouve un mot, dis-le à voix haute et passe vite le téléphone. Un mot déjà dit ne compte pas. Celui qui le tient à l'explosion perd une vie sur trois.</p>
+    ${listeNoms(3, 12)}${bas(principal('Commencer', 'lancerBombe'))}`);
+}, g => {
+  const vivants = g.joueurs.filter(j => j.vies), sel = g.joueurs[g.sel];
+  if (g.phase === 'pret') return afficher(`${enCours()}<h1>Prêts ?</h1>
+    <ul class="liste">${g.joueurs.map(j => `<li class="rang"><span class="${j.vies ? '' : 'mort'}">${esc(j.nom)}</span>${coeurs(j.vies)}</li>`).join('')}</ul>
+    <p class="centre">${esc(g.depart)} commence.</p>${bas(principal('Allumer la mèche', 'meche'))}`);
+  if (g.phase === 'meche') {
+    afficher(`${enCours()}<span id="chrono" hidden></span><div class="plein centre"><p>${g.sujet.intro}</p><h1 class="geant" ${g.sujet.petit ? 'style="font-size:44px"' : ''}>${esc(g.sujet.texte)}</h1>${g.sujet.regle ? `<p>${g.sujet.regle}</p>` : ''}</div>
+      ${bas('<button data-a="autreSujet">Trop dur, changer</button>')}`);
+    return chrono(g.fin, () => { bip(70, 1.4, 'sawtooth'); navigator.vibrate?.(600); aller({ phase: 'boum', sel: null }); }, s => { if (s) bip(s % 2 ? 520 : 440, .05); });
+  }
+  if (g.phase === 'boum') return afficher(`${enCours()}<h1>Boum ! Qui tenait la bombe ?</h1>${choix(g.joueurs, j => j.vies > 0, g.sel)}
+    ${bas(principal(sel ? `${esc(sel.nom)} perd une vie` : 'Perdre une vie', 'perdreVie', sel ? '' : 'disabled'))}`);
+  afficher(`${retour}<div class="plein centre"><h1 class="geant">${esc(vivants[0].nom)}</h1><p>remporte la partie.</p></div>
+    ${bas(`<button data-a="reglagesJeu">Changer les joueurs</button>${principal('Rejouer', 'lancerBombe')}`)}`);
+});
+actions.lancerBombe = () => {
+  const joueurs = participants(12).map(nom => ({ nom, vies: 3 }));
+  E.bombe.g = { joueurs, phase: 'pret', depart: melanger(joueurs)[0].nom, sel: null };
+  ECRANS.bombe();
+};
+actions.meche = () => aller({ phase: 'meche', sujet: sujetBombe(), fin: Date.now() + 15000 + Math.random() * 40000 });
+actions.autreSujet = () => aller({ sujet: sujetBombe() });
+actions.perdreVie = () => {
+  const g = partie(), j = g.joueurs[g.sel], n = g.joueurs.length;
+  j.vies--;
+  // Le perdant relance, ou le suivant encore en jeu s'il est éliminé.
+  let d = g.sel;
+  while (!g.joueurs[d].vies) d = (d + 1) % n;
+  aller({ phase: g.joueurs.filter(x => x.vies).length === 1 ? 'fin' : 'pret', depart: g.joueurs[d].nom, sel: null });
+};
+
+/* ---------- Petit Bac ---------- */
+
+const totauxBac = g => [...g.joueurs].sort((a, b) => b.total - a.total);
+
+declarer('bac', e => {
+  afficher(`${retour}<h1>Petit Bac</h1>
+    <p class="doux">Prenez une feuille chacun. Une lettre, un chrono, une réponse par catégorie. 10 points si tu es seul à l'avoir, 5 si elle est en double.</p>
+    ${listeNoms(2, 12)}${regleur('Temps', 'secondes', 60, 300, 30, duree)}
+    <div class="puces">${BAC.map((c, i) => `<button class="puce" id="c${i}" data-a="categorie" data-v="${c}" aria-pressed="${e.cats.includes(c)}">${c}</button>`).join('')}</div>
+    ${bas(principal(e.cats.length < 3 ? 'Choisis au moins 3 catégories' : `Tirer une lettre, ${e.cats.length} catégories`, 'lancerBac', e.cats.length < 3 ? 'disabled' : ''))}`);
+}, (g, e) => {
+  if (g.phase === 'jeu') {
+    afficher(`${enCours()}<div class="ligne"><h1 class="geant" style="color:var(--laiton)" aria-label="Lettre ${g.lettre}">${g.lettre}</h1><p class="chrono" id="chrono" role="timer"></p></div>
+      <ul class="liste">${e.cats.map(c => `<li class="rang">${c}</li>`).join('')}</ul>${bas(principal("J'ai fini, stop !", 'stopBac'))}`);
+    return chrono(g.fin, () => actions.stopBac());
+  }
+  if (g.phase === 'points') return afficher(`${enCours()}<h1>Points pour la lettre ${g.lettre}</h1>
+    <div class="liste">${g.joueurs.map((j, i) => `<div class="ligne"><span>${esc(j.nom)}</span><div class="pas"><button id="m${i}" data-a="pointsBac" data-v="${i}|-5" aria-label="Moins 5, ${esc(j.nom)}" ${j.pts ? '' : 'disabled'}>−5</button><output style="width:44px">${j.pts}</output><button id="p${i}" data-a="pointsBac" data-v="${i}|5" aria-label="Plus 5, ${esc(j.nom)}">+5</button><button id="d${i}" data-a="pointsBac" data-v="${i}|10" aria-label="Plus 10, ${esc(j.nom)}">+10</button></div></div>`).join('')}</div>
+    ${bas(principal('Valider les points', 'validerBac'))}`);
+  const js = totauxBac(g);
+  afficher(`${enCours()}<h1>${js[0].total === js[1].total ? 'Égalité en tête' : `${esc(js[0].nom)} mène`}</h1>
+    <ul class="liste">${js.map(j => `<li class="rang"><span>${esc(j.nom)}</span><b>${j.total} pts</b></li>`).join('')}</ul>${bas(principal('Nouvelle lettre', 'lettreBac'))}`);
+});
+actions.categorie = c => { const l = E.bac.cats; E.bac.cats = l.includes(c) ? l.filter(x => x !== c) : BAC.filter(x => x === c || l.includes(x)); rafraichir(); };
+actions.lancerBac = () => { E.bac.g = { joueurs: participants(12).map(nom => ({ nom, total: 0, pts: 0 })), sac: [] }; actions.lettreBac(); };
+actions.lettreBac = () => {
+  const g = partie();
+  if (!g.sac.length) g.sac = melanger(LETTRES_BAC);
+  aller({ phase: 'jeu', lettre: g.sac.pop(), fin: Date.now() + E.bac.secondes * 1000 });
+};
+actions.stopBac = () => { bip(330, .8); const g = partie(); g.joueurs.forEach(j => j.pts = 0); aller({ phase: 'points' }); };
+actions.pointsBac = v => { const [i, d] = v.split('|').map(Number), j = partie().joueurs[i]; j.pts = Math.max(0, j.pts + d); ECRANS.bac(); };
+actions.validerBac = () => { partie().joueurs.forEach(j => j.total += j.pts); aller({ phase: 'classement' }); };
+</script>
+<script>
+// Poker : le téléphone de l'hôte garde la partie et envoie à chacun sa propre vue.
+
+const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ABSENT = 12000; // sans nouvelles pendant ce temps, un appareil est considéré parti
+const idTable = code => `tripot-entre-amis-${code}`;
+const hasard = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => LETTRES[x % LETTRES.length]).join('');
+
+let P = null; // table en cours : { hote, code, peer, vue, ... }
+
+actions.poker = () => {
+  theme('poker');
+  quitter();
+  const hote = relire('poker-hote'), invite = relire('poker-invite');
+  afficher(`${retour}
+    <h1>Poker</h1>
+    <p class="doux">Texas Hold'em en tournoi, 1 000 jetons fictifs chacun. Le dernier en jeu gagne.</p>
+    <input id="prenom" maxlength="14" placeholder="Ton prénom" aria-label="Ton prénom" autocomplete="off" value="${esc(relire('prenom') || '')}">
+    <form class="ligne" data-a="rejoindre"><input id="code" maxlength="4" placeholder="Code de la table" aria-label="Code de la table" autocomplete="off" autocapitalize="characters" required><button>Rejoindre</button></form>
+    ${hote ? `<button class="lien" data-a="reprendreHote">Rouvrir ma table ${esc(hote.code)}</button>` : ''}
+    ${invite ? `<button class="lien" data-a="reprendreInvite">Revenir à la table ${esc(invite.code)}</button>` : ''}
+    <p id="erreur" role="alert"></p>
+    <div class="bas"><button class="or" data-a="creer">Créer une table</button></div>`);
+};
+
+function quitter() {
+  if (!P) return;
+  const p = P;
+  P = null;
+  clearInterval(p.battement); clearTimeout(p.relance);
+  p.peer?.destroy();
+}
+const accueilSimple = actions.accueil;
+actions.accueil = () => { quitter(); accueilSimple(); };
+
+function prenom() {
+  const nom = $('prenom').value.trim();
+  if (!nom) { $('erreur').textContent = 'Écris ton prénom pour jouer.'; $('prenom').focus(); return null; }
+  if (typeof Peer === 'undefined') { $('erreur').textContent = 'Pas de connexion internet. Vérifie le réseau, puis recharge la page.'; return null; }
+  garder('prenom', nom);
+  return nom;
+}
+
+/* ---------- Hôte ---------- */
+
+actions.creer = () => {
+  const nom = prenom();
+  if (nom) ouvrir({ code: hasard(4), joueurs: [{ nom, cle: hasard(20) }], g: null }, true);
+};
+actions.reprendreHote = () => { if (prenom()) ouvrir(relire('poker-hote')); };
+
+function ouvrir(table, neuve = false) {
+  quitter();
+  P = { hote: true, ...table, liens: new Map(), message: 'Ouverture de la table…' };
+  const p = P;
+  let signature = '';
+  p.battement = setInterval(() => {
+    const s = p.joueurs.map((_, i) => enLigne(i)).join();
+    if (s !== signature) { signature = s; diffuser(); }
+  }, 3000);
+  const lancer = () => {
+    if (P !== p) return;
+    const peer = p.peer = new Peer(idTable(p.code));
+    let ouvert = false;
+    peer.on('open', () => { ouvert = true; p.message = ''; diffuser(); });
+    peer.on('connection', c => c.on('data', d => { if (P === p) recevoir(c, d); }));
+    // Le service de mise en relation a coupé : les joueurs déjà là restent connectés.
+    peer.on('disconnected', () => { if (ouvert) setTimeout(() => { if (P === p && !peer.destroyed) peer.reconnect(); }, 2000); });
+    peer.on('error', e => {
+      if (P !== p || ouvert) return;
+      peer.destroy();
+      if (e.type === 'unavailable-id' && neuve) p.code = hasard(4);
+      else { p.message = 'Connexion impossible pour le moment. On réessaie…'; dessiner(); }
+      p.relance = setTimeout(lancer, 3000);
+    });
+  };
+  lancer();
+  diffuser();
+}
+
+const enLigne = i => i === 0 || Date.now() - (P.liens.get(P.joueurs[i].cle)?.vu || 0) < ABSENT;
+
+function recevoir(c, d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'join' && typeof d.cle === 'string' && typeof d.nom === 'string') {
+    if (!P.joueurs.some(j => j.cle === d.cle)) {
+      const refus = P.g ? 'Cette partie a déjà commencé.' : P.joueurs.length >= 8 ? 'La table est pleine.' : null;
+      if (refus) return c.send({ t: 'non', message: refus });
+      P.joueurs.push({ nom: d.nom, cle: d.cle });
+      const noms = prenoms(P.joueurs.map(j => j.nom));
+      P.joueurs.forEach((j, i) => j.nom = noms[i]);
+    }
+    c.cle = d.cle;
+    P.liens.set(d.cle, { c, vu: Date.now() });
+    return diffuser();
+  }
+  const lien = P.liens.get(c.cle);
+  if (lien?.c !== c) return;
+  lien.vu = Date.now();
+  if (d.t === 'ping') c.send({ t: 'pong' });
+  if (d.t === 'coup' && P.g && jouer(P.g, P.joueurs.findIndex(j => j.cle === c.cle), d.type, d.montant)) diffuser();
+}
+
+// Tout texte venu du réseau est neutralisé avant d'être affiché.
+const propre = v => JSON.parse(JSON.stringify(v), (k, x) => typeof x === 'string' ? esc(x) : x);
+
+const vueDe = i => P.g ? vue(P.g, i, enLigne) : { attente: P.joueurs.map((j, k) => ({ nom: j.nom, enLigne: enLigne(k) })) };
+
+function diffuser() {
+  garder('poker-hote', { code: P.code, joueurs: P.joueurs, g: P.g });
+  P.joueurs.forEach((j, i) => {
+    const lien = P.liens.get(j.cle);
+    if (lien?.c.open) lien.c.send({ t: 'vue', vue: vueDe(i) });
+  });
+  recevoirVue(vueDe(0));
+}
+
+actions.commencer = () => { P.g = nouvelleTable(P.joueurs.map(j => j.nom)); actions.mainSuivante(); };
+actions.mainSuivante = () => { nouvelleMain(P.g); diffuser(); };
+actions.pausePoker = () => ouvrirPause('<button data-a="arreterPoker">Arrêter le tournoi, garder la table</button>', 'Arrêter le tournoi ?');
+actions.arreterPoker = () => { $('pause').close(); actions.nouveauTournoi(); };
+actions.nouveauTournoi = () => { P.g = null; diffuser(); };
+actions.coucherAbsent = () => { if (!enLigne(P.g.tour)) jouer(P.g, P.g.tour, 'coucher'); diffuser(); };
+actions.renvoyer = i => {
+  const [j] = P.joueurs.splice(i, 1), lien = P.liens.get(j.cle);
+  P.liens.delete(j.cle);
+  if (lien?.c.open) lien.c.send({ t: 'non', message: "L'hôte t'a retiré de la table." });
+  diffuser();
+};
+
+/* ---------- Invité ---------- */
+
+actions.rejoindre = () => {
+  const code = $('code').value.trim().toUpperCase(), nom = prenom();
+  if (nom) entrer({ code, nom, cle: hasard(20) });
+};
+actions.reprendreInvite = () => { if (prenom()) entrer(relire('poker-invite')); };
+
+function entrer(moi) {
+  quitter();
+  P = { hote: false, ...moi, message: 'Connexion à la table…', entre: false };
+  const p = P;
+  p.battement = setInterval(() => {
+    if (p.lien?.open) p.lien.send({ t: 'ping' });
+    if (Date.now() - p.vu > ABSENT) relier(p);
+  }, 3000);
+  relier(p);
+  dessiner();
+}
+
+function relier(p) {
+  if (P !== p) return;
+  clearTimeout(p.relance);
+  p.peer?.destroy();
+  p.vu = Date.now();
+  const peer = p.peer = new Peer();
+  const perdu = () => {
+    if (P !== p || p.peer !== peer) return;
+    p.message = "Connexion perdue. On réessaie…";
+    dessiner();
+    clearTimeout(p.relance);
+    p.relance = setTimeout(() => relier(p), 2000);
+  };
+  peer.on('open', () => {
+    const c = p.lien = peer.connect(idTable(p.code), { reliable: true });
+    c.on('open', () => c.send({ t: 'join', nom: p.nom, cle: p.cle }));
+    c.on('close', perdu);
+    c.on('data', d => {
+      if (P !== p || p.peer !== peer || !d) return;
+      p.vu = Date.now();
+      if (d.t === 'non') return sortir(d.message);
+      if (d.t !== 'vue') return;
+      if (!p.entre) { p.entre = true; garder('poker-invite', { code: p.code, nom: p.nom, cle: p.cle }); }
+      p.message = '';
+      recevoirVue(d.vue);
+    });
+  });
+  peer.on('error', e => {
+    if (P !== p || p.peer !== peer) return;
+    if (e.type === 'peer-unavailable' && !p.entre) return sortir(`La table ${p.code} est introuvable. Vérifie le code, et que l'hôte a bien sa page ouverte.`);
+    perdu();
+  });
+}
+
+function sortir(message) {
+  actions.poker();
+  $('erreur').textContent = message;
+}
+
+/* ---------- Affichage ---------- */
+
+function recevoirVue(v) {
+  const avant = P.vue;
+  P.vue = propre(v);
+  const c = P.vue.coups;
+  // Le curseur de relance se ferme dès que ce n'est plus la même décision.
+  if (!c?.relance || JSON.stringify(avant?.coups) !== JSON.stringify(c)) P.relancer = null;
+  if (c && !avant?.coups) { $('annonce').textContent = "C'est ton tour"; navigator.vibrate?.(60); }
+  dessiner();
+}
+
+const RANGS = { 11: 'V', 12: 'D', 13: 'R', 14: 'A' }, COULEURS = ['♠', '♥', '♦', '♣'], NOMS = ['pique', 'cœur', 'carreau', 'trèfle'];
+function carteHtml(c) {
+  if (c === undefined) return '<span class="carte vide"></span>';
+  if (c === null) return '<span class="carte dos" role="img" aria-label="Carte cachée"></span>';
+  const r = RANGS[c >> 2] || c >> 2, s = c & 3;
+  return `<span class="carte ${s === 1 || s === 2 ? 'r' : ''}" role="img" aria-label="${r} de ${NOMS[s]}"><span>${r}</span><span>${COULEURS[s]}\uFE0E</span></span>`;
+}
+const nb = n => n.toLocaleString('fr-FR');
+
+function dessiner() {
+  if (!P) return;
+  if (!P.vue) return afficher(`<div class="haut"><button class="lien" data-a="poker">← Quitter</button></div><div class="plein centre"><h1>${esc(P.message)}</h1></div>`);
+  P.vue.attente ? salon() : tableau();
+}
+
+function salon() {
+  const js = P.vue.attente;
+  afficher(`<div class="haut"><button class="lien" data-a="poker">← Quitter</button></div>
+    <div class="centre"><p class="doux">Code de la table</p><p class="code">${esc(P.code)}</p></div>
+    <p class="centre" role="status">${P.message || (P.hote ? 'Tes amis ouvrent cette page, puis entrent ce code.' : "L'hôte va lancer la partie.")}</p>
+    <ul class="liste">${js.map((j, i) => `<li class="rang"><span>${j.nom}${j.enLigne ? '' : ' <span class="doux">(déconnecté)</span>'}</span>
+      ${P.hote && i ? `<button data-a="renvoyer" data-v="${i}" aria-label="Retirer ${j.nom}">✕</button>` : i ? '' : '<span class="doux">Hôte</span>'}</li>`).join('')}</ul>
+    ${P.hote ? `<div class="bas"><button class="or" data-a="commencer" ${js.length < 2 ? 'disabled' : ''}>${js.length < 2 ? 'En attente de joueurs' : `Lancer à ${js.length} joueurs`}</button></div>` : ''}`);
+}
+
+function tableau() {
+  const v = P.vue, moi = v.joueurs[v.moi], n = v.joueurs.length;
+  // Les autres apparaissent dans l'ordre de jeu, à partir de ma gauche.
+  const autres = Array.from({ length: n - 1 }, (_, k) => (v.moi + 1 + k) % n);
+  const jeton = i => i === v.donneur ? ' <span title="Donneur">Ⓓ</span>' : '';
+  const enTour = v.joueurs[v.tour];
+  const info = P.message || (v.champion ? `${v.champion} remporte le tournoi !`
+    : v.fini ? v.gains.map(g => `${g.nom} gagne ${nb(g.gain)}${g.main ? ` (${g.main.toLowerCase()})` : ''}`).join('<br>')
+    : v.coups ? "C'est ton tour" : `Au tour de ${enTour.nom}${enTour.enLigne ? '' : ' (déconnecté)'}`);
+
+  let bas = '';
+  if (v.fini) {
+    bas = !P.hote ? `<p class="centre doux">${v.champion ? "L'hôte peut relancer un tournoi." : "L'hôte lance la main suivante."}</p>`
+      : v.champion ? '<button class="or" data-a="nouveauTournoi">Nouveau tournoi</button>'
+      : '<button class="or" data-a="mainSuivante">Main suivante</button>';
+  } else if (v.coups) {
+    const { suivre, relance } = v.coups;
+    if (P.relancer) {
+      bas = `<div class="presets"><button data-a="viser" data-v="0.5">½ pot</button><button data-a="viser" data-v="1">Pot</button><button data-a="viser" data-v="tapis">Tapis</button><button data-a="fermerRelance">Annuler</button></div>
+        <input type="range" id="montant" min="${relance.min}" max="${relance.max}" step="1" value="${P.relancer}" aria-label="Montant de la relance">
+        <button id="valider" class="or" data-a="relancer">${texteRelance()}</button>`;
+    } else {
+      bas = `<div class="actions"><button data-a="coup" data-v="coucher">Se coucher</button>
+        <button class="or" data-a="coup" data-v="suivre">${suivre ? `${suivre === moi.jetons ? 'Tapis' : 'Suivre'} ${nb(suivre)}` : 'Parole'}</button>
+        <button data-a="ouvrirRelance" ${relance ? '' : 'disabled'}>Relancer</button></div>`;
+    }
+  } else if (P.hote && !enTour.enLigne) {
+    bas = `<button data-a="coucherAbsent">Coucher ${enTour.nom}</button>`;
+  }
+
+  afficher(`<div class="haut"><button class="lien" data-a="poker">← Quitter</button><span class="doux">${esc(P.code)}, mises ${v.grosse / 2}/${v.grosse}</span>${P.hote ? '<button class="lien" data-a="pausePoker">Arrêter</button>' : ''}</div>
+    <div class="autres">${autres.map(i => { const j = v.joueurs[i]; return `<div class="siege ${i === v.tour ? 'tour' : ''} ${j.couche || j.sorti || !j.enLigne ? 'off' : ''}">
+      <b>${j.nom}${jeton(i)}</b><div class="mini">${j.couche ? '' : j.cartes.map(carteHtml).join('')}</div>${j.sorti ? 'Éliminé' : nb(j.jetons)}<br><span class="doux">${!j.enLigne ? 'Déconnecté' : j.dit || (j.mise ? `Mise ${j.mise}` : '&nbsp;')}</span></div>`; }).join('')}</div>
+    <div class="tapis"><p><span class="doux">Pot</span> <span class="gros">${nb(v.pot)}</span></p>
+      <div class="cinq">${[0, 1, 2, 3, 4].map(k => carteHtml(v.table[k])).join('')}</div>
+      <p class="info" role="status">${info}</p></div>
+    <div class="moi ${v.coups ? 'tour' : ''}"><div><p>${moi.nom}${jeton(v.moi)}</p><p class="gros">${nb(moi.jetons)}</p><p class="doux">${moi.sorti ? 'Éliminé' : moi.dit || (moi.mise ? `Mise ${moi.mise}` : 'Tes jetons')}</p></div>
+      <div class="grande" style="${moi.couche ? 'opacity:.4' : ''}">${moi.cartes.map(carteHtml).join('')}</div></div>
+    <div class="bas">${bas}</div>`, `poker ${P.relancer ? 'serre' : ''} ${n > 5 ? 'nombreux' : ''} ${v.fini ? 'fini' : ''}`);
+}
+
+const texteRelance = () => P.relancer === P.vue.coups.relance.max ? `Tapis, ${nb(P.relancer)}` : `Miser ${nb(P.relancer)} au total`;
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'montant') { P.relancer = +e.target.value; $('valider').textContent = texteRelance(); }
+});
+actions.ouvrirRelance = () => { P.relancer = P.vue.coups.relance.min; dessiner(); };
+actions.fermerRelance = () => { P.relancer = null; dessiner(); };
+actions.viser = part => {
+  const v = P.vue, { suivre, relance } = v.coups, mise = v.joueurs[v.moi].mise;
+  // Relance « pot » : suivre d'abord, puis ajouter la taille du pot obtenu.
+  const but = part === 'tapis' ? relance.max : mise + suivre + Math.round((v.pot + suivre) * part);
+  P.relancer = Math.max(relance.min, Math.min(relance.max, but));
+  dessiner();
+};
+actions.relancer = () => actions.coup('relancer');
+actions.coup = type => {
+  const montant = P.relancer;
+  if (P.hote) { if (jouer(P.g, 0, type, montant)) diffuser(); }
+  else if (P.lien?.open) P.lien.send({ t: 'coup', type, montant });
+};
+</script>
+<script>accueil()</script>
+</body>
+</html>
